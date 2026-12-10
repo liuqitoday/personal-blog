@@ -4,14 +4,15 @@ pubDatetime: 2026-12-10T08:30:00.000Z
 title: "OpenWrt 单线复用进阶：FCC、回看与 EPG 的实测与取舍"
 tags:
   - "网络"
-description: "直播跑通之后，FCC、回看和 EPG 才是容易误解的部分。基于天津移动实测：光猫 IPTV 路由模式会拦截 10.206.0.0/16，改桥接并补两条路由后 FCC 才通；附 rtp2httpd 3.17.2 的日志、验证命令、EPG 选源与播放列表维护方法。"
+description: "直播跑通之后，FCC、回看和 EPG 才是容易误解的部分。基于天津移动实测：光猫 IPTV 路由模式会拦截 10.206.0.0/16，FCC 与回看至今未通，桥接待新光猫到货后验证；附 rtp2httpd 3.17.2 的日志、验证命令、EPG 选源与播放列表维护方法。"
+modDatetime: 2026-12-10T10:15:00.000Z
 ---
 
 这篇是[直播篇](/posts/openwrt-24x-single-line-iptv-guide/)的续篇。前提是你已经能用 `rtp2httpd` 在局域网看组播直播；如果直播还没通，先回去把 VLAN、上游接口和防火墙跑通，再来看 FCC/回看。
 
 先说结论：**FCC、回看和“机顶盒鉴权”不是同一层的问题。** 很多教程把它们混在一起，导致排障方向完全跑偏。这篇按三层拆开讲：
 
-1. **网络准入**：VLAN、DHCP Option 60/12/61、MAC 绑定、独立 PPPoE 账号——决定你能不能拿到 IPTV 内网地址；
+1. **网络准入**：VLAN、DHCP Option 60、MAC 绑定——决定你能不能拿到 IPTV 内网地址；
 2. **FCC**：快速换台，决定换台时那几秒单播能不能拉起来；
 3. **回看**：时移回放，决定过去的节目能不能播，通常还涉及 `catchup-source` 和账号/token。
 
@@ -21,7 +22,7 @@ description: "直播跑通之后，FCC、回看和 EPG 才是容易误解的部�
 
 | 项目 | 值 | 备注 |
 | --- | --- | --- |
-| 光猫 IPTV 模式 | 桥接（最终） | 路由模式下 FCC 不通 |
+| 光猫 IPTV 模式 | 路由模式（当前） | FCC、回看至今未通；桥接待新光猫 F7005MV3 到货后验证 |
 | IPTV VLAN | `30` | 同城不同光猫仍可能不同 |
 | 路由器 LAN | `192.168.123.1` | 你的可能不同 |
 | rtp2httpd 端口 | `4022` | 默认 `5140` |
@@ -38,7 +39,7 @@ description: "直播跑通之后，FCC、回看和 EPG 才是容易误解的部�
 
 | 层面 | 它解决什么 | 关键条件 | 常见误区 |
 | --- | --- | --- | --- |
-| 网络准入 | 让路由器拿到 IPTV 内网地址 | VLAN、DHCP Option 60/12/61、MAC 绑定、PPPoE | 把它当成“机顶盒鉴权”，以为一定要抓 STB |
+| 网络准入 | 让路由器拿到 IPTV 内网地址 | VLAN、DHCP Option 60、MAC 绑定 | 把它当成“机顶盒鉴权”，以为一定要抓 STB |
 | FCC | 换台时快速出画面 | FCC 服务器可达、IPTV 内网地址、正确路由/接口 | 以为 FCC 一定要机顶盒认证 |
 | 回看 | 播放过去的节目 | `catchup-source`、回看服务器、可能的账号/token | 以为 FCC 通了回看就一定通 |
 
@@ -78,10 +79,10 @@ http://192.168.123.1:4022/rtp/225.2.1.111:5000?fcc=10.206.255.108:8027&fcc-type=
 
 ```text
 #EXTINF:-1 tvg-name="天津卫视" group-title="天津频道",天津卫视
-rtp://225.2.1.111:5000/?fcc=10.206.255.108:8027&fcc-type=huawei
+rtp://225.2.1.111:5000?fcc=10.206.255.108:8027&fcc-type=huawei
 ```
 
-rtp2httpd 的[各地 FCC 地址汇总](https://github.com/stackia/rtp2httpd/blob/main/docs/reference/cn-fcc-collection.md)里也能查到天津移动的这条 FCC 地址，所以它不是孤立的“抓包玄学”；但**能不能从你家到达它，取决于光猫和 IPTV 接口的配置**。
+rtp2httpd 的[各地 FCC 地址汇总](https://github.com/stackia/rtp2httpd/blob/main/docs/reference/cn-fcc-collection.md)里也能查到天津移动的这条 FCC 地址，所以它不是孤立的“抓包玄学”；但**能不能从你家到达它，取决于光猫和 IPTV 接口的配置**。补充：默认 Telecom 协议和 `fcc-type=huawei` 两种，我在路由模式下都测过，都是 80 ms 超时回落——协议选对也救不了不通的路。
 
 ### 2.3 为什么光猫路由模式下不通
 
@@ -89,23 +90,23 @@ rtp2httpd 的[各地 FCC 地址汇总](https://github.com/stackia/rtp2httpd/blob
 
 - 路由器能拿到 IPTV 接口地址，但访问 `10.206.0.0/16` 时 `traceroute` 返回 `!A`（管理禁止）；
 - rtp2httpd 日志出现 `FCC: Server response timeout (80 ms), falling back to multicast`；
-- 有时上游直接回 `RTSP 503 Host is unreachable`。
+- 回看那边也一样：RTSP 连 `10.206.255.108:554` 直接回 `503 Host is unreachable`（详见第三节），连握手的机会都没有。
 
 这些现象指向同一件事：**光猫没有把路由器发往 `10.206.0.0/16` 的单播流量转发到运营商 IPTV 网络。** 这不是 rtp2httpd 的 bug，也不是 masquerading 能修的——NAT 改不了上游的转发策略。
 
-### 2.4 改桥接，再补两条路由
+### 2.4 改桥接，再补两条路由（待验证，不是已跑通的结论）
 
-在我这台光猫上，解决办法是把 IPTV 业务改成**桥接**，让路由器通过 DHCP 直接拿到运营商 IPTV 网络的地址（`10.166.x.x`），然后补两条静态路由：
+到 2026-12-10 为止，下面这段都还是**计划**，不是实测结论：我这台光猫的 IPTV 目前仍是路由模式，FCC 和回看都没通。下一步的方案是把 IPTV 业务改成**桥接**，让路由器通过 DHCP 直接拿到运营商 IPTV 网络的地址（预期 `10.166.x.x`，网关预期 `10.166.0.1`，以 `ifstatus iptv` 实际拿到的为准），然后补两条静态路由：
 
 ```bash
-# 先确认 IPTV 接口的网关；不同固件/接口名可能不同
-ip route show dev wan.30
+# 先确认 IPTV 接口的网关；eth1.30 是我这边的 IPTV 设备名，换成你自己的
+ip route show dev eth1.30
 ubus call network.interface.iptv status
 
-# 添加路由；把 10.166.x.1 换成上一步看到的实际网关
-IPTV_GW=10.166.x.1
-ip route add 10.206.0.0/16 via "$IPTV_GW" dev wan.30
-ip route add 10.128.0.0/24 via "$IPTV_GW" dev wan.30
+# 添加路由；把 10.166.0.1 换成上一步看到的实际网关
+IPTV_GW=10.166.0.1
+ip route add 10.206.0.0/16 via "$IPTV_GW" dev eth1.30
+ip route add 10.128.0.0/24 via "$IPTV_GW" dev eth1.30
 ```
 
 要在 OpenWrt 里持久化，可以写到 `/etc/config/network`：
@@ -115,24 +116,26 @@ config route
     option interface 'iptv'
     option target '10.206.0.0'
     option netmask '255.255.0.0'
-    option gateway '10.166.x.1'
+    option gateway '10.166.0.1'
 
 config route
     option interface 'iptv'
     option target '10.128.0.0'
     option netmask '255.255.255.0'
-    option gateway '10.166.x.1'
+    option gateway '10.166.0.1'
 ```
 
 然后执行 `/etc/init.d/network reload`。也可以在 LuCI 的“网络 → 静态路由”里加。
 
-> **这条结论的边界**：这是我在天津移动、这台光猫上的实测。不同光猫、不同分局可能不一样；有的光猫路由模式下加静态路由也能通，有的必须桥接。**先 traceroute，再决定要不要改桥接。** 如果你还在用运营商机顶盒，改桥接可能影响机顶盒的拨号/认证，请先确认。
+> **这条路什么时候做**：等新光猫 F7005MV3 到货后在新猫上做，别在老猫上改，改了换猫还得重做。做完按 2.8 节验收：FCC 日志出现 `FCC: Unicast stream started successfully` 才算通，80 ms 超时就是还没通。**如果拿不到 `10.166` 地址**（部分地区 IPTV 的 DHCP 要带 Option 60 鉴权，不带就拿不到），把 IPTV 这条连接改回路由模式、恢复 `192.168.1.143`，直播就回来了，FCC / 回看继续不能用而已。
+
+> **这条结论的边界**：桥接加静态路由这个组合，在天津移动、这台光猫上**还没验证过**，只是按路由模式下测到的拦截点推导出的下一步。不同光猫、不同分局可能不一样；有的光猫路由模式下加静态路由也能通，有的必须桥接。**先 traceroute，再决定要不要改桥接。** 如果你还在用运营商机顶盒，改桥接可能影响机顶盒的拨号/认证，请先确认。
 
 ### 2.5 PBR 不是必需的
 
 很多教程会说“回看/FCC 要配策略路由（PBR）”。在这套 rtp2httpd 方案里，**通常不需要**：
 
-- rtp2httpd 提供 `upstream-interface`、`upstream-interface-fcc` 等选项，直接把 FCC/组播/RTSP 的 socket 绑定到 IPTV 接口；
+- rtp2httpd 提供 `upstream-interface`（默认）、`upstream-interface-fcc`、`upstream-interface-rtsp`、`upstream-interface-multicast` 等选项，可以分别把 FCC、RTSP、组播的 socket 绑定到 IPTV 接口；
 - 只要接口绑定正确，并且到目标网段的路由走这个接口，出口和源地址就定了，不需要再写 `ip rule`/PBR。注意：如果路由表里没有 `10.206.0.0/16` 的条目，单靠绑定接口不一定够——这也是 2.4 节要补静态路由的原因。
 
 PBR 更适合“其他设备/其他转发工具”的场景，比如你把机顶盒接在 LAN 口、让路由器转发它的单播流量。本文的架构是 rtp2httpd 本机终结流量，所以优先用 `upstream-interface`。
@@ -166,10 +169,10 @@ rtp2httpd 的排障文档建议：防火墙规则应考虑 IGMP，以及**目标
 
 ```bash
 # 看日志
-logread -f | grep -iE "rtp2httpd|rtp2httpd"
+logread -f | grep -i rtp2httpd
 ```
 
-> syslog 标签是 `rtp2httpd`，不是 `rtp2httpd`；而且默认日志级别是 1（只记 error），下面两条分别是 info / warn 级，先把 LuCI 的日志级别调到 3（info）再复现。
+> 默认日志级别是 1（只记 error；0=FATAL、1=ERROR、2=WARN、3=INFO、4=DEBUG），下面两条分别是 info / warn 级，先把 LuCI 的日志级别调到 3（info）再复现。
 
 正常：
 
@@ -209,10 +212,10 @@ rtp://239.1.1.1:1234
 rtp2httpd 会把 `catchup-source` 转换成自己的时移服务，例如：
 
 ```text
-http://192.168.123.1:4022/CCTV-1/catchup?playseek={utc:YmdHMS}-{utcend:YmdHMS}
+http://192.168.123.1:4022/央视/CCTV-1/catchup?playseek=${(b)yyyyMMddHHmmss}-${(e)yyyyMMddHHmmss}
 ```
 
-占位符由播放器填充；具体的时间格式、参数名（`playseek`、`tvdr` 等）因运营商而异。rtp2httpd 的 [M3U/EPG 文档](https://github.com/stackia/rtp2httpd/blob/main/docs/guide/m3u-integration.md)里有完整说明，不要照抄别人家的 URL。
+注意地址里有分组那一段（`/央视/CCTV-1/catchup`），是 rtp2httpd 按 M3U 的 `group-title` 生成的。占位符由播放器填充；上面 `${(b)...}-${(e)...}` 是 mytv 的写法，Kodi 的 IPTV Simple PVR 用 `{utc:YmdHMS}`/`{utcend:YmdHMS}`，具体的时间格式、参数名（`playseek`、`tvdr` 等）因运营商和播放器而异。rtp2httpd 的 [M3U/EPG 文档](https://github.com/stackia/rtp2httpd/blob/main/docs/guide/m3u-integration.md)里有完整说明，不要照抄别人家的 URL。
 
 ### 3.2 为什么回看可能还需要账号
 
@@ -223,6 +226,8 @@ http://192.168.123.1:4022/CCTV-1/catchup?playseek={utc:YmdHMS}-{utcend:YmdHMS}
 - FCC 成功：只证明 FCC 服务器可达，不证明回看服务器/账号可用。
 
 所以**不要因为 FCC 日志成功就宣布回看可用**，单独用播放器点一个过去的节目验证。
+
+补充一个天津移动的实测细节：mipha 那份列表的回看地址，据作者称去掉鉴权参数后可直接看，但我这边还没验证过——路由模式下 RTSP 连 `10.206.255.108:554` 直接 503，根本到不了鉴权那一步。等桥接通了再验证。
 
 ### 3.3 没有机顶盒的回看
 
@@ -270,13 +275,13 @@ rtp2httpd 从 M3U 的第一行读 EPG 地址，两种写法都支持：
 
 | 源 | 状态 | 结论 |
 | --- | --- | --- |
-| `e.erw.cc` | 根域能打开，但 EPG 地址 `http://e.erw.cc/e.xml.gz` 返回 HTTP 567 | 腾讯 EdgeOne 的“AccessDenied / Restricted Access”；根域能打开，但 EPG 下载被拦截，对播放器来说等同于不可用 |
+| `e.erw.cc` | EPG 地址 `http://e.erw.cc/e.xml.gz` 返回 HTTP 567 | 已失效，对播放器来说等同于不可用 |
 | `kuke31/xmlgz` 的 `all.xml.gz` | 可用 | ERW 同源节目单的免费版；README 写明“七天回看（含当天），每天 00:30、10:05 各更新一次” |
 | `112114` | 部分网络可访问 | 在我这套天津移动路由上实测超时，所以本文不把它作为推荐源；你的网络能通可以自己试 |
 
 kuke31 的 `all.xml.gz` 我实测：
 
-- 压缩包约 1.34 MB，解压后约 16.9 MB；
+- 压缩包约 1.34 MB，解压后约 18.4 MB；
 - 510 个频道；
 - 节目覆盖约 7 天（含当天，另含次日凌晨部分节目）；
 - 用 chilinha 的 152 个台按 `tvg-name`/频道名匹配，命中 116 个。
@@ -288,7 +293,7 @@ kuke31 的 `all.xml.gz` 我实测：
 有三条路：
 
 1. **改一份自己的 M3U**：把第一行的 `url-tvg` 换成 kuke31 的地址，rtp2httpd 通过 External M3U 拉这份列表；
-2. **用 Cloudflare Worker/本地脚本**：拉 chilinha 的列表，改写头部和/或 `rtp://`，再给 rtp2httpd 或播放器；
+2. **用 Cloudflare Worker/本地脚本**：拉 mipha 和 chilinha 的列表合并（见第五节），改写头部和/或 `rtp://`、回看地址，再给 rtp2httpd 或播放器；
 3. **手动改完放路由器**：最直接，但源更新后要重新改，不适合长期维护。
 
 rtp2httpd 的 External M3U 更新间隔默认是 **7200 秒（2 小时）**；也可以在 LuCI 里改。EPG 会跟着 M3U 的重新加载而刷新；用 `--noconfig` 启动时，`SIGHUP` 只触发 M3U/EPG 重载，不重载配置文件。
@@ -309,17 +314,21 @@ rtp2httpd 的 External M3U 更新间隔默认是 **7200 秒（2 小时）**；�
 
 结论：可以把它当“稳定的底座”，但不要指望它永久更新；频道增减、源失效都要自己维护。
 
-### 5.2 mipha 和其他“更多频道”的列表
+### 5.2 mipha：2026-12-06 新抓的天津移动列表，已经核实过
 
-另外还有一个 mipha 列表的版本，声称比 chilinha 多了 4K/睛彩台。我在公开网络上无法核实它的仓库或稳定地址：GitHub 同名账号没有公开仓库，搜索也没有结果。所以：
+[mipha 的天津移动列表](https://mipha.vercel.app/iptvlist/)是另一份天津移动组播源，2026-12-06 重新抓过，我 2026-12-10 核实过：
 
-- 如果你手上有这份列表，建议自己托管，或在文章里给出可访问的公开地址；
-- 不要只写“来自 mipha”，读者无法复现；
-- 带日期的快照（比如 2026-12-06）会很快过期，不适合作为长期维护方案。
+- 组播带回看那版是 `IPTV.m3u`，地址是 `https://mipha.vercel.app/iptvlist/IPTV.m3u`，156 个台；
+- 自带 `catchup-source`（154 个台）和 `?fcc=`（76 个台），EPG 头已经是 kuke31 的 `all.xml.gz`；
+- 直接把它设为 rtp2httpd 的 `external_m3u` 就能用：`/playlist.m3u` 156 个台，`/epg.xml` 返回 200（2026-12-10 18:11 实测）；
+- 和 chilinha 比：主力台组播地址基本相同，真正地址不同的只有 2 个（环球旅游、财富天下在 mipha 里是纯 RTSP 地址）；mipha 多了天津卫视 4K、睛彩系列等，少了卡酷少儿 SD、茶频道、IPTV5+、生态环境 SD、足球 SD 这 5 个台；
+- 咪咕体育 19–22 不是真缺：同一组播地址在 mipha 里叫咪咕体育 18 / 睛彩竞技 / 睛彩篮球 / 睛彩青少，是改名了，流是一样的；mipha 的名字来自机顶盒官方频道列表，更准。
 
-另一种做法是：以 chilinha 为底座，自己补几条 4K/睛彩台的 `rtp://` 地址，放进自己的 M3U。这样来源可控，也不依赖别人的更新节奏。
+注意：**别用它的全单播版 `IPTV_rtsp.m3u`**，156 个台全是 RTSP，桥接前换过去会全黑；组播带回看版 `IPTV.m3u` 可以用，但回看在桥接前照样失败（RTSP 503，见第三节）。
 
-### 5.3 Cloudflare Worker 最小示例
+mipha 没有公开的源码仓库或更新日程，维护是作者手动的（上次是“发现好多频道失效了”才重新扫了一遍），不是定期更新。文件本身也没有更新日期，只能靠指纹比对：2026-12-10 的 `IPTV.m3u` 是 53,833 字节，SHA256 是 `8ac969bb70ca68b11fdc761bff306a0e0856ac89a39d00d3b42bd95bde235abc`，变了就是更新过。
+
+### 5.3 Cloudflare Worker：我现在用的合并版（已部署验证）
 
 先说清楚 Worker 的定位，避免重复造轮子：
 
@@ -327,68 +336,103 @@ rtp2httpd 的 External M3U 更新间隔默认是 **7200 秒（2 小时）**；�
 - 所以如果你用 rtp2httpd 的 External M3U，Worker 的核心价值只是**替换掉 chilinha 头部那个已失效的 e.erw.cc EPG URL**（以及可选地合并自己的补充频道）；
 - 如果你让 mytv 等播放器直接加载 Worker 的 M3U，而不经过 rtp2httpd 的列表转换，那么 Worker 才需要同时改写 `rtp://` 和 `url-tvg`。
 
-下面是一个**最小示例**，按第二种架构写（播放器直接加载 Worker 的列表）。它已在样例 M3U 上验证过改写逻辑；部署后请再用 `curl` 检查一遍：
+我现在用的就是按第三种架构写的合并版（2026-12-10 部署，已在线验证）：Worker 同时拉 mipha 和 chilinha，按组播地址去重合并，mipha 优先，chilinha 只补 mipha 没有的 5 个台，一共 159 个台。环球旅游、财富天下这两个 mipha 里只有单播地址的，直播地址换成 chilinha 的组播地址，回看还留着 mipha 的。直播地址统一改成 `http://192.168.123.1:4022/rtp/`（`?fcc=` 保留），回看地址统一改成 `http://192.168.123.1:4022/rtsp/`，EPG 统一成 kuke31，边缘缓存 1 小时。任一源拉不到就只用另一份，两份都拉不到返回 502。
+
+核心逻辑（可直接部署）：
 
 ```js
-const UPSTREAM = "https://raw.githubusercontent.com/chilinha/tv/main/mobile.m3u";
-const ROUTER = "http://192.168.123.1:4022"; // 换成你的路由器 LAN 地址和端口
+// 合并 mipha + chilinha：按组播地址去重，mipha 优先，chilinha 补缺。
+const MIPHA = "https://mipha.vercel.app/iptvlist/IPTV.m3u";
+const CHILINHA = "https://raw.githubusercontent.com/chilinha/tv/main/mobile.m3u";
 const EPG = "https://raw.githubusercontent.com/kuke31/xmlgz/main/all.xml.gz";
+const ROUTER = "http://192.168.123.1:4022"; // 换成你的路由器 LAN 地址和端口
 
-function rewrite(text) {
-  const lines = text.split(/\r?\n/);
-  let sawHeader = false;
-  for (let i = 0; i < lines.length; i++) {
-    if (!sawHeader && lines[i].trimStart().startsWith("#EXTM3U")) {
-      // 去掉原有的 url-tvg / x-tvg-url，再写入新的 EPG 地址
-      lines[i] = lines[i].replace(/\s+(?:url-tvg|x-tvg-url)=("[^"]*"|'[^']*')/gi, "");
-      lines[i] += ` url-tvg="${EPG}"`;
-      sawHeader = true;
-      continue;
-    }
-    if (/^\s*rtp:\/\//i.test(lines[i])) {
-      lines[i] = lines[i].replace(/^(\s*)rtp:\/\//i, `$1${ROUTER}/rtp/`);
-    }
+function parse(text) {
+  const entries = [];
+  let header = "", pending = null;
+  for (const line of text.split(/\r?\n/)) {
+    const s = line.trim();
+    if (!s) continue;
+    if (s.startsWith("#EXTM3U")) { header = s; continue; }
+    if (s.startsWith("#EXTINF")) { pending = s; continue; }
+    if (s.startsWith("#")) continue;
+    if (pending !== null) { entries.push({ extinf: pending, url: s }); pending = null; }
   }
-  return lines.join("\n");
+  return { header, entries };
+}
+
+const keyOf = (e) => e.url.split("?")[0];
+const nameOf = (e) => e.extinf.split(",").pop().trim();
+
+async function fetchList(url) {
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  const list = parse(await res.text());
+  return list.entries.length < 50 ? null : list;
 }
 
 export default {
-  async fetch() {
-    const upstream = await fetch(UPSTREAM, {
-      cf: { cacheTtl: 1800, cacheEverything: true },
-    });
-    if (!upstream.ok) {
-      return new Response(`upstream ${upstream.status}`, { status: 502 });
+  async fetch(request) {
+    const cache = caches.default;
+    const cacheKey = new Request(request.url, { method: "GET" });
+    const hit = await cache.match(cacheKey);
+    if (hit) return hit;
+
+    const [mipha, chilinha] = await Promise.all([fetchList(MIPHA), fetchList(CHILINHA)]);
+    if (!mipha && !chilinha) return new Response("both upstreams failed", { status: 502 });
+
+    // mipha 里只有 RTSP 地址的台（环球旅游、财富天下），直播地址换成 chilinha 的组播地址
+    const byName = new Map((chilinha?.entries ?? []).map((e) => [nameOf(e), e]));
+    const seen = new Map();
+    for (const e of mipha?.entries ?? []) {
+      if (e.url.startsWith("rtsp://")) {
+        const alt = byName.get(nameOf(e));
+        if (alt?.url.startsWith("rtp://")) e.url = alt.url;
+      }
+      if (!seen.has(keyOf(e))) seen.set(keyOf(e), e);
     }
-    const body = rewrite(await upstream.text());
-    return new Response(body, {
+    let added = 0;
+    for (const e of chilinha?.entries ?? []) {
+      if (!seen.has(keyOf(e))) { seen.set(keyOf(e), e); added++; }
+    }
+
+    const header = mipha?.header ?? `#EXTM3U url-tvg="${EPG}"`;
+    const lines = [header, ...[...seen.values()].flatMap((e) => [e.extinf, e.url])];
+    let body = lines.join("\n") + "\n";
+    body = body.replace(/rtp:\/\/([\d.:]+)/g, `${ROUTER}/rtp/$1`);
+    body = body.replace(/catchup-source="rtsp:\/\/([^"]+)"/g, `catchup-source="${ROUTER}/rtsp/$1"`);
+    body = body.replace(/^rtsp:\/\/(.+)$/gm, `${ROUTER}/rtsp/$1`);
+    body = body.replace(/url-tvg="http:\/\/e\.erw\.cc\/e\.xml\.gz"/, `url-tvg="${EPG}"`);
+
+    const res = new Response(body, {
       headers: {
         "content-type": "audio/x-mpegurl; charset=utf-8",
-        "cache-control": "public, max-age=1800",
-        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=3600",
+        "x-iptv-merged": `mipha=${mipha?.entries.length ?? 0},chilinha=${chilinha?.entries.length ?? 0},added=${added},total=${seen.size}`,
       },
     });
+    await cache.put(cacheKey, res.clone());
+    return res;
   },
 };
 ```
 
 几点说明：
 
-- 如果你走 rtp2httpd 的 External M3U，把 `rtp://` 那段改写删掉，只保留头部替换即可；rtp2httpd 会自己把 `rtp://` 转成 HTTP。
-- `cf: { cacheTtl: 1800 }` 是 Cloudflare 的边缘缓存；源站抖动时通常还能命中一份不超过 30 分钟的旧副本。要更稳可以加 KV/定时任务，但最小示例不展开。
+- 如果你走 rtp2httpd 的 External M3U，把 `rtp://` 那段改写删掉，只保留头部替换即可；rtp2httpd 会自己把 `rtp://` 转成 HTTP。其实更简单的路就是 5.2 那节：`external_m3u` 直接指向 mipha 的 `IPTV.m3u`，不用 Worker 也能看，少 5 个台，天津卫视和 CCTV4K 各出现两次（rtp2httpd 不去重）。
+- 缓存 1 小时；源站抖动时通常还能命中旧副本。要更稳可以加 KV/定时任务，但这里不展开。
 - 国内网络访问 `*.workers.dev` 可能不稳定，建议绑定自己的域名；如果路由器访问不了 Worker，Worker 方案就不适合你，改用本地脚本生成 M3U 更稳。
-- EPG 地址指向 `raw.githubusercontent.com`；如果播放器所在网络访问不了，换成 `ghfast.top` 镜像，或在 Worker 里加一个 `/epg.xml.gz` 代理路由。
 - Worker 只处理 M3U 文本（包括改写 EPG 地址），不代理视频流；视频流仍然走本地 rtp2httpd。
 - 公开 IPTV 源可能涉及运营商条款，建议只自用，不要在文章里镜像/分发源文件。
 
-部署方式用 `wrangler deploy` 或 Cloudflare 控制台的 Quick Edit 都可以；记得把 `UPSTREAM`、`ROUTER`、`EPG` 换成你的值。部署后验证：
+部署方式用 `wrangler deploy` 或 Cloudflare 控制台的 Quick Edit 都可以；记得把 `ROUTER` 换成你的值。部署后验证：
 
 ```bash
 curl -s https://你的-worker域名/ | head -3
 curl -s https://你的-worker域名/ | grep -m1 '^http://192.168.123.1:4022/rtp/'
 ```
 
-以 chilinha 这份列表为例，第一行应该是 `#EXTM3U url-tvg="https://raw.githubusercontent.com/kuke31/xmlgz/main/all.xml.gz"`，下面应该出现 `http://192.168.123.1:4022/rtp/...`。
+第一行应该是 `#EXTM3U x-tvg-url="https://raw.githubusercontent.com/kuke31/xmlgz/main/all.xml.gz"`，下面应该出现 `http://192.168.123.1:4022/rtp/...`。响应头里还有 `X-IPTV-Merged: mipha=156,chilinha=152,added=5,total=159`，一眼能看到合并结果。
 
 ### 5.4 维护清单
 
@@ -420,8 +464,8 @@ curl -s https://你的-worker域名/ | grep -m1 '^http://192.168.123.1:4022/rtp/
 | 要确认的事 | 命令 | 正常表现 |
 | --- | --- | --- |
 | 直播流真的有数据 | `curl -sS -o /dev/null -w 'size=%{size_download} speed=%{speed_download}\n' --max-time 12 'http://192.168.123.1:4022/rtp/225.2.1.111:5000'` | 12 秒约 13 MB；0 或几百字节说明没收到流 |
-| 组播组是否加入 | `ip maddr show dev wan.30` | 空闲时没有该组；播放时出现 |
-| rtp2httpd 日志 | `logread -f \| grep -iE "rtp2httpd|rtp2httpd"` | 把日志级别调到 info（3）后，可见 `Successfully joined group`、`FCC: Unicast stream started successfully` 等 |
+| 组播组是否加入 | `ip maddr show dev eth1.30`（换成你自己的 IPTV 设备名） | 空闲时没有该组；播放时出现 |
+| rtp2httpd 日志 | `logread -f \| grep -i rtp2httpd` | 把日志级别调到 info（3）后，可见 `FCC: Unicast stream started successfully` 等 |
 | FCC 是否可达 | `traceroute -n -m 5 10.206.255.108` | 能到 FCC 服务器；`!A`/超时说明被光猫或上游拦截 |
 | IPTV 接口状态 | `ubus call network.interface.iptv status` | 有 IP、有网关；没有地址先查 VLAN/DHCP |
 | EPG 是否可用 | `curl -I 'http://e.erw.cc/e.xml.gz'`、`curl -I 'https://raw.githubusercontent.com/kuke31/xmlgz/main/all.xml.gz'` | 前者截至 2026-12 实测返回 567；后者应为 200 |
@@ -439,11 +483,17 @@ curl -s https://你的-worker域名/ | grep -m1 '^http://192.168.123.1:4022/rtp/
 
 - IPTV VLAN `30`；
 - FCC 服务器 `10.206.255.108:8027`，`fcc-type=huawei`；
-- 光猫路由模式拦 `10.206.0.0/16`，改桥接后拿 `10.166.x.x`；
-- 补 `10.206.0.0/16`、`10.128.0.0/24` 两条路由后 FCC 通；
+- 光猫路由模式拦 `10.206.0.0/16`：traceroute 到光猫回 `!A`，ping `10.206.255.108` 100% 丢包；
+- 路由模式下 FCC 两种协议（默认 Telecom、`fcc-type=huawei`）都是 80 ms 超时回落，回看 RTSP `503 Host is unreachable`；
 - 高清台约 8.6 Mbps，12 秒约 13 MB；
 - kuke31 的 EPG 对 chilinha 152 个台命中 116 个；
-- e.erw.cc 的 EPG 地址返回 567，chilinha 最后更新 2026-02-02。
+- e.erw.cc 的 EPG 地址返回 567，chilinha 最后更新 2026-02-02；
+- Worker 合并版（mipha 154 + chilinha 补 5 = 159 个台）2026-12-10 已部署并在线验证；mipha 直接当 `external_m3u` 也验证过（156 个台，`/epg.xml` 200）。
+
+**还没验证的（计划，不是结论）：**
+
+- 改桥接后拿 `10.166.x.x`、补 `10.206.0.0/16`、`10.128.0.0/24` 两条路由后 FCC 通——等新光猫 F7005MV3 到货后做，到货前别写成已跑通；
+- 回看去掉鉴权参数后可直接看（mipha 作者的说法），同样等桥接通了再验证。
 
 **可以从 rtp2httpd 上游文档/源码核实的：**
 
@@ -485,3 +535,4 @@ curl -s https://你的-worker域名/ | grep -m1 '^http://192.168.123.1:4022/rtp/
 - [rtp2httpd 配置参数](https://github.com/stackia/rtp2httpd/blob/main/docs/reference/configuration.md)
 - [chilinha/tv](https://github.com/chilinha/tv)
 - [kuke31/xmlgz](https://github.com/kuke31/xmlgz)
+- [mipha 天津移动 IPTV 列表](https://mipha.vercel.app/iptvlist/)
