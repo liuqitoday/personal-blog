@@ -166,8 +166,10 @@ rtp2httpd 的排障文档建议：防火墙规则应考虑 IGMP，以及**目标
 
 ```bash
 # 看日志
-logread -f | grep -i rtp2httpd
+logread -f | grep -iE "rtp2httpd|rtp2httpd"
 ```
+
+> syslog 标签是 `rtp2httpd`，不是 `rtp2httpd`；而且默认日志级别是 1（只记 error），下面两条分别是 info / warn 级，先把 LuCI 的日志级别调到 3（info）再复现。
 
 正常：
 
@@ -419,7 +421,7 @@ curl -s https://你的-worker域名/ | grep -m1 '^http://192.168.123.1:4022/rtp/
 | --- | --- | --- |
 | 直播流真的有数据 | `curl -sS -o /dev/null -w 'size=%{size_download} speed=%{speed_download}\n' --max-time 12 'http://192.168.123.1:4022/rtp/225.2.1.111:5000'` | 12 秒约 13 MB；0 或几百字节说明没收到流 |
 | 组播组是否加入 | `ip maddr show dev wan.30` | 空闲时没有该组；播放时出现 |
-| rtp2httpd 日志 | `logread -f \| grep -i rtp2httpd` | 见 `Successfully joined group`、`FCC: Unicast stream started successfully` 等 |
+| rtp2httpd 日志 | `logread -f \| grep -iE "rtp2httpd|rtp2httpd"` | 把日志级别调到 info（3）后，可见 `Successfully joined group`、`FCC: Unicast stream started successfully` 等 |
 | FCC 是否可达 | `traceroute -n -m 5 10.206.255.108` | 能到 FCC 服务器；`!A`/超时说明被光猫或上游拦截 |
 | IPTV 接口状态 | `ubus call network.interface.iptv status` | 有 IP、有网关；没有地址先查 VLAN/DHCP |
 | EPG 是否可用 | `curl -I 'http://e.erw.cc/e.xml.gz'`、`curl -I 'https://raw.githubusercontent.com/kuke31/xmlgz/main/all.xml.gz'` | 前者截至 2026-12 实测返回 567；后者应为 200 |

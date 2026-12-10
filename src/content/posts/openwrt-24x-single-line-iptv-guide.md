@@ -203,10 +203,12 @@ uclient-fetch -q -O - https://raw.githubusercontent.com/stackia/rtp2httpd/main/s
 - **看 rtp2httpd 日志**：
 
   ```bash
-  logread -f | grep -i rtp2httpd
+  logread -f | grep -iE "rtp2httpd|rtp2httpd"
   ```
 
-  正常起播会看到 `Successfully joined group` 之类的日志；FCC 成功会看到 `FCC: Unicast stream started successfully`；FCC 不可达会看到 `FCC: Server response timeout (80 ms), falling back to multicast`。后者说明单播没通，但组播回退仍能播，只是换台慢。
+  > 两个容易踩的坑：syslog 标签是 `rtp2httpd`，不是二进制名 `rtp2httpd`，只 grep `rtp2httpd` 会一条都看不到；另外默认日志级别是 1（只记 error），`Successfully joined group` 和 `FCC: Unicast stream started successfully` 都是 info 级，需要把 LuCI 里的日志级别调到 3（info）才会出现；FCC 超时是 warn 级，调到 2 即可。
+
+  调到对应级别后，正常起播会看到 `Successfully joined group` 之类的日志；FCC 成功会看到 `FCC: Unicast stream started successfully`；FCC 不可达会看到 `FCC: Server response timeout (80 ms), falling back to multicast`。后者说明单播没通，但组播回退仍能播，只是换台慢。
 
 **关于带宽：**
 
