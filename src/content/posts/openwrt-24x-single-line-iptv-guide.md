@@ -1,7 +1,7 @@
 ---
 author: Freddy
 pubDatetime: 2026-03-13T10:50:00.000Z
-modDatetime: 2026-12-10T08:30:00.000Z
+modDatetime: 2026-12-13T03:00:00.000Z
 title: "OpenWrt 24.x 单线复用：宽带拨号与 IPTV 直播融合（直播篇）"
 tags:
   - "网络"
@@ -12,16 +12,18 @@ description: "光猫到路由器只有一根网线时，用 OpenWrt 24.x 的 DSA
 
 FCC 快速换台、回看、EPG 和播放列表维护放在[进阶篇](/posts/openwrt-24x-single-line-iptv-advanced/)里。先把直播跑通，再动那些东西，排障会简单很多。
 
+> **2026-12-13 状态更新**：这套环境已换上中兴 F7005MV3 光猫，IPTV 完全桥接（光猫侧 VLAN 绑定 `30 → 871`，组播 VLAN `511`），直播与回看实测正常；FCC 被服务器拒绝 `result=2`，不要加 `?fcc=`。换光猫本身的过程单独写在[《自己换光猫：中兴 F7005MV3 替换 F7610MV3》](/posts/replace-ont-f7005mv3/)。
+
 ## 先约定本文的示例环境
 
 下面的示例值来自我在天津移动的实测环境，**不是通用默认值**，照抄前请换成你自己的：
 
 | 项目 | 本文示例 | 说明 |
 | --- | --- | --- |
-| 光猫管理地址 | `192.168.1.1` | 你家可能不同 |
+| 光猫管理地址 | `192.168.1.1` | 桥接后路由器访问不到，需电脑直连光猫其他 LAN 口 |
 | 路由器 LAN | `192.168.123.1` | OpenWrt 的 LAN 地址 |
-| IPTV VLAN | `30` | 天津移动实测；同城不同光猫仍可能不同 |
-| 组播 VLAN | 不单独配置 | 我这套环境组播走 IPTV VLAN，社区提到的 `511` 未验证 |
+| IPTV VLAN | 路由器侧 `30` → 光猫 WAN 侧 `871` | 天津移动实测；同城不同光猫仍可能不同 |
+| 组播 VLAN | `511`（光猫侧） | 2026-12-13 在光猫 OTHER 桥接上核实；路由器侧不单独配置 |
 | rtp2httpd 端口 | `4022` | 默认是 `5140`，我在 LuCI 里改成了 `4022` |
 | 上游接口 | `wan.30` / `eth1.30` | 取决于你的 WAN 底层设备名 |
 
@@ -46,7 +48,7 @@ FCC 快速换台、回看、EPG 和播放列表维护放在[进阶篇](/posts/op
 除了 VLAN，还要看光猫里 IPTV 业务的工作模式：
 
 - **桥接**：光猫只做二层透传，路由器通过 DHCP（或当地要求的 PPPoE）直接从运营商 IPTV 网络拿到地址。这是本文推荐的模式。
-- **路由**：光猫自己做 IPTV 的拨号/地址分配/NAT。直播组播有时仍能看到，但路由器的单播流量要去运营商的 FCC/回看网段时，可能被光猫拦住。我在天津移动这套环境就遇到过：光猫 IPTV 处于路由模式时，`10.206.0.0/16` 不通，FCC 起不来；改成桥接后才通。细节放在[进阶篇](/posts/openwrt-24x-single-line-iptv-advanced/)。
+- **路由**：光猫自己做 IPTV 的拨号/地址分配/NAT。直播组播有时仍能看到，但路由器的单播流量要去运营商的 FCC/回看网段时，可能被光猫拦住。我在天津移动这套环境就遇到过：光猫 IPTV 处于路由模式时，`10.206.0.0/16` 不通，回看 RTSP 直接 503；改成桥接后该网段通了、回看恢复 200，但 FCC 仍然被服务器拒绝 `result=2`——网络层和 FCC 服务端是两件事。细节放在[进阶篇](/posts/openwrt-24x-single-line-iptv-advanced/)。
 
 > **如果你还在用运营商机顶盒**：把 IPTV 改成桥接可能影响机顶盒的拨号/认证。本文面向的是无机顶盒、软终端（手机/电视/电脑）场景；有 STB 的读者请先确认改动不会影响家里的电视业务。
 
@@ -55,7 +57,7 @@ FCC 快速换台、回看、EPG 和播放列表维护放在[进阶篇](/posts/op
 很多人把这三个概念混在一起，排障时就容易走错方向：
 
 - **直播（组播）**：重点是 VLAN、组播加入和 `rtp2httpd` 把 RTP 转 HTTP。**在这套环境里，直播组播不需要机顶盒身份**，但需要网络层准入（VLAN、IPTV 地址、IGMP）。
-- **FCC（快速换台）**：换台时先向 FCC 服务器拉一小段单播，快速出画面，再切回组播。需要 IPTV 内网地址、FCC 服务器地址和正确的路由。
+- **FCC（快速换台）**：换台时先向 FCC 服务器拉一小段单播，快速出画面，再切回组播。需要 IPTV 内网地址、FCC 服务器地址和正确的路由；服务器可达也不等于它会给资源（天津移动这套环境桥接后仍被 `result=2` 拒绝）。
 - **回看（Catchup）**：时移回放，需要 M3U 里的 `catchup-source`，可能还涉及回看账号/token。
 
 **黄金法则：先跑通直播，再追求 FCC/回看。** 直播都不通时，不要先去调 FCC。
@@ -93,10 +95,10 @@ FCC 快速换台、回看、EPG 和播放列表维护放在[进阶篇](/posts/op
 
 1. 进入“网络 → 接口”，查看当前 `WAN` 接口绑定的是哪个底层设备（例如 `wan`，也可能显示为 `eth1 (wan)`，或者已经带 VLAN 的 `wan.41` / `eth1.41`）。如果你现在能正常上网，**千万不要随意更改当前的 WAN 接口本身**。
 2. 获取本地真实的 IPTV VLAN ID。切勿照搬网上的数字，必须以你本地光猫配置和抓包结果为准。
-   - 天津移动这套环境实测 IPTV VLAN 是 `30`。
+   - 天津移动这套环境，路由器侧标签是 VLAN `30`；2026-12-13 在光猫上核实：LAN1 把 VLAN `30` 改写为 WAN VLAN `871`，组播 VLAN 是 `511`。
    - 同城不同分局、不同光猫仍可能不同；如果 `30` 拿不到地址，先抓包确认。
-   - 社区提到的组播 VLAN `511`，我这套环境未验证，本文不依赖它；不要照抄。
-3. 确认光猫里 IPTV 业务是**桥接**还是**路由**。本文的直播配置默认按桥接写；路由模式下的 FCC/回看问题见进阶篇。
+   - 组播 VLAN `511` 由光猫的 OTHER 桥接携带，路由器侧不单独配置；这些数字是我这套环境的实测值，不要照抄。
+3. 确认光猫里 IPTV 业务是**桥接**还是**路由**。本文的直播配置默认按桥接写；路由模式下的回看/FCC 取舍见进阶篇。
 
 ### 第 2 步：在 WAN 设备上创建 802.1Q VLAN 子设备
 
@@ -208,7 +210,7 @@ uclient-fetch -q -O - https://raw.githubusercontent.com/stackia/rtp2httpd/main/s
 
   > 两个容易踩的坑：syslog 标签是 `rtp2httpd`，不是二进制名 `rtp2httpd`，只 grep `rtp2httpd` 会一条都看不到；另外默认日志级别是 1（只记 error），`Successfully joined group` 和 `FCC: Unicast stream started successfully` 都是 info 级，需要把 LuCI 里的日志级别调到 3（info）才会出现；FCC 超时是 warn 级，调到 2 即可。
 
-  调到对应级别后，正常起播会看到 `Successfully joined group` 之类的日志；FCC 成功会看到 `FCC: Unicast stream started successfully`；FCC 不可达会看到 `FCC: Server response timeout (80 ms), falling back to multicast`。后者说明单播没通，但组播回退仍能播，只是换台慢。
+  调到对应级别后，正常起播会看到 `Successfully joined group` 之类的日志；FCC 成功会看到 `FCC: Unicast stream started successfully`；FCC 不可达会看到 `FCC: Server response timeout (80 ms), falling back to multicast`。后者说明单播没通，但组播回退仍能播，只是换台慢。如果网络层通了但服务器拒绝，会看到 `Server response error (result=2)`，同样回退组播；天津移动这套环境就是这种，把播放列表里的 `?fcc=` 去掉即可。
 
 **关于带宽：**
 
@@ -223,7 +225,7 @@ uclient-fetch -q -O - https://raw.githubusercontent.com/stackia/rtp2httpd/main/s
 可以，但要分清“直播”和“回看”：
 
 - **直播组播**：不需要机顶盒身份。需要的是二层进 IPTV VLAN、拿到 IPTV 内网地址、能发 IGMP。我这套环境就是无机顶盒，直播正常。
-- **FCC**：协议本身不带机顶盒账号鉴权，但依赖 FCC 服务器可达、IPTV 内网地址和正确路由。光猫路由模式可能拦住它；细节见进阶篇。
+- **FCC**：协议本身不带机顶盒账号鉴权，但依赖 FCC 服务器可达、IPTV 内网地址和正确路由。光猫路由模式会拦住它；我这套环境桥接后网络层通了，服务器仍返回 `result=2` 拒绝。细节见进阶篇。
 - **回看**：可能需要回看账号/token，或者 M3U 里的 `catchup-source`。没有机顶盒不一定拿不到，但不要默认它一定能用；单独验证。
 
 网络准入才是真正的门槛：VLAN、DHCP Option 60/12/61、MAC 绑定、独立 PPPoE 账号。路由模式下通常由光猫代做；桥接模式下才由路由器直接面对运营商 DHCP。**“需要 Option 60”是可能，不是一定**——不同地区、不同光猫的 DHCP 策略不一样，以你自己的 DHCP 结果为准。
@@ -238,7 +240,7 @@ uclient-fetch -q -O - https://raw.githubusercontent.com/stackia/rtp2httpd/main/s
 | IPTV 接口拿不到 DHCP 地址 | VLAN ID 是否正确；光猫 IPTV 是否桥接；是否需要 Option 60/12/61 或 MAC 绑定 |
 | `ip maddr` 有组播组，但 `curl` 没数据 | 光猫/OLT 是否真的把组播送到这个 VLAN；防火墙是否挡了 UDP；IGMP Snooping/Querier 是否正常 |
 | 只有部分频道能播 | 源本身失效；该频道是否在当前 IPTV 套餐/组播网内；带宽是否够 |
-| 换台很慢，日志有 80 ms 超时 | FCC 单播没通；先看光猫 IPTV 模式、FCC 地址和路由，见进阶篇 |
+| 换台很慢，日志有 80 ms 超时或 `result=2` | 超时先查光猫 IPTV 模式、FCC 地址和路由；能到但 `result=2` 是服务端拒绝，去掉 `?fcc=`，见进阶篇 |
 | `http://路由器:端口/status` 打不开 | 端口是否写错（默认 5140，本文示例 4022）；防火墙 Input 是否放行；服务是否真的启动 |
 | 看着看着卡顿 | Wi-Fi/播放器缓冲；IGMP Snooping 设置；同网段是否有其他组播接收者争抢 |
 

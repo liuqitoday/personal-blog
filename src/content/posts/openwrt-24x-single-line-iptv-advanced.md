@@ -5,10 +5,12 @@ title: "OpenWrt 单线复用进阶：FCC、回看与 EPG 的实测与取舍"
 tags:
   - "网络"
 description: "直播跑通之后，FCC、回看和 EPG 才是容易误解的部分。基于天津移动 2026-12-12 实测：光猫 IPTV 改 VLAN 绑定桥接（30→871）后回看通了，FCC 被服务端拒绝 result=2 不要加 ?fcc=；附 rtp2httpd 3.17.2 的日志、验证命令、EPG 选源与播放列表维护方法。"
-modDatetime: 2026-12-12T13:12:00.000Z
+modDatetime: 2026-12-13T03:00:00.000Z
 ---
 
 这篇是[直播篇](/posts/openwrt-24x-single-line-iptv-guide/)的续篇。前提是你已经能用 `rtp2httpd` 在局域网看组播直播；如果直播还没通，先回去把 VLAN、上游接口和防火墙跑通，再来看 FCC/回看。
+
+> **2026-12-13 更新**：光猫已换成中兴 F7005MV3，IPTV 走 OTHER 桥接 + LAN1 VLAN 绑定（`30 → 871`，组播 `511`）；直播、回看实测正常，FCC 仍被服务器拒绝 `result=2`。换猫过程见[《自己换光猫：中兴 F7005MV3 替换 F7610MV3》](/posts/replace-ont-f7005mv3/)。
 
 先说结论：**FCC、回看和“机顶盒鉴权”不是同一层的问题。** 很多教程把它们混在一起，导致排障方向完全跑偏。这篇按三层拆开讲：
 
@@ -22,7 +24,7 @@ modDatetime: 2026-12-12T13:12:00.000Z
 
 | 项目 | 值 | 备注 |
 | --- | --- | --- |
-| 光猫 IPTV 模式 | 桥接（2026-12-12 起） | F7005MV3，VLAN 绑定 30→871；回看已通，FCC 被服务端拒绝 |
+| 光猫 IPTV 模式 | 桥接（2026-12-12 起） | 2026-12-12 换上 F7005MV3；VLAN 绑定 30→871、组播 511；回看已通，FCC 被服务端拒绝 |
 | IPTV VLAN | 路由器侧 `30` → WAN 侧 `871`，组播 `511` | 30 只是路由器侧标签；同城不同光猫仍可能不同 |
 | 路由器 LAN | `192.168.123.1` | 你的可能不同 |
 | rtp2httpd 端口 | `4022` | 默认 `5140` |
@@ -30,7 +32,7 @@ modDatetime: 2026-12-12T13:12:00.000Z
 | 光猫管理地址 | `192.168.1.1` | 不是路由器地址 |
 | 天津移动 FCC | `10.206.255.108:8027` | 华为协议，rtp2httpd 官方汇总里也有 |
 | 实测单台码率 | 约 `9.1 Mbps` | 高清频道直播/回看；4K 更高 |
-| 路由器 IPTV 地址 | DHCP 拿到 `10.180.x.x/16`，网关 `10.180.0.1` | 桥接后运营商下发，以实际为准 |
+| 路由器 IPTV 地址 | DHCP 拿到 `10.180.x.x/16`，网关 `10.180.0.1` | 桥接后运营商下发，地址随租约变化，以实际为准 |
 
 我会把“公开可核实的上游文档/源码”和“只在我这套环境成立的实测”分开标注。前者可以直接引用，后者请你自己 traceroute / 抓包验证后再照做。
 
@@ -97,9 +99,9 @@ rtp2httpd 的[各地 FCC 地址汇总](https://github.com/stackia/rtp2httpd/blob
 
 ### 2.4 改桥接（2026-12-12 已实测）：回看通了，FCC 被服务端拒绝
 
-2026-12-12 换上 F7005MV3 后，我把 IPTV 改成了桥接，结论先行：**直播正常、回看通了、FCC 被服务端拒绝。** 网络层已经打通，FCC 卡在服务端。
+2026-12-12 换上 F7005MV3（换猫过程见[同系列文章](/posts/replace-ont-f7005mv3/)）后，我把 IPTV 改成了桥接，结论先行：**直播正常、回看通了、FCC 被服务端拒绝。** 网络层已经打通，FCC 卡在服务端。
 
-光猫侧（经 Telnet 改数据库完成，网页 UI 的灰色控件做不到这一步）：
+光猫侧（这次通过脚本提交加密 Web 表单、配合 Telnet 改数据库完成）：
 
 - OTHER 连接改桥接：WAN VLAN `871`、组播 VLAN `511`、`PortMask=0`、`VlanPortMask=1`（不做端口绑定，只走 VLAN 绑定）；
 - VLAN 绑定：LAN1 用户侧 VLAN `30` → WAN VLAN `871`；
@@ -107,13 +109,14 @@ rtp2httpd 的[各地 FCC 地址汇总](https://github.com/stackia/rtp2httpd/blob
 
 > **千万别这样改（已实测断网）**：把 OTHER 改成桥接、VLAN 模式选“透传”、端口绑定勾 LAN1，会把整个 LAN1 口占掉，上网桥接被挤没，全家断网。正确做法是上面的 VLAN 绑定：untagged 流量给上网 2061，VLAN 30 给 OTHER 871，OTHER 桥接本身不绑端口（`PortMask=0`、`VlanPortMask=1`）。
 
-路由器侧：IPTV 接口保持 `eth1.30`，改 DHCP 直接向运营商拿地址，实测拿到 `10.180.180.136/16`、网关 `10.180.0.1`（不是之前预期的 `10.166.x.x`，以 `ifstatus iptv` 实际为准），`defaultroute=0`、`metric 200`，不抢默认路由。再补两条静态路由并 UCI 持久化：
+路由器侧：IPTV 接口保持 `eth1.30`，改 DHCP 直接向运营商拿地址，实测拿到 `10.180.x.x/16`、网关 `10.180.0.1`（12-12 和 12-13 两次实测地址不同，会随 DHCP 租约变化，以 `ifstatus iptv` 实际为准），`defaultroute=0`、`metric 200`，不抢默认路由。再补两条静态路由并 UCI 持久化：
 
 ```bash
 uci set network.iptv.proto='dhcp'
 uci set network.iptv.defaultroute='0'
 uci set network.iptv.peerdns='0'
 uci set network.iptv.metric='200'
+uci set network.iptv.delegate='0'
 
 uci set network.iptv_rt_fcc=route
 uci set network.iptv_rt_fcc.interface='iptv'
@@ -135,14 +138,14 @@ uci commit network
 
 网关换成你实际拿到的。验收结果（2026-12-12）：
 
-- 直播：12 秒约 13.68 MB，约 9.1 Mbps，正常；
-- 回看：RTSP 服务器返回 200，日志 `RTSP: Stream started successfully`，12 秒约 13.6 MB，正常。路由模式下这里是 `503 Host is unreachable`，桥接后消失；
+- 直播：12 秒约 13.68 MB，约 9.1 Mbps，正常；2026-12-13 复测 CCTV-3，10 秒 11,091,248 字节（约 8.9 Mbps），HTTP 200；
+- 回看：RTSP 服务器返回 200，日志 `RTSP: Stream started successfully`，12 秒约 13.6 MB，正常；2026-12-13 复测 12 秒 13,692,416 字节，仍正常。路由模式下这里是 `503 Host is unreachable`，桥接后消失；
 - FCC：华为、电信两种协议都被服务器拒绝，`result=2`；换 8 个频道、换端口段、换天津备用 FCC 地址都一样。服务器能通、协议有应答，是服务端明确拒绝，疑似只给机顶盒终端开通或频道级未开通，网络层再折腾没用。**结论：不要在播放列表里加 `?fcc=`**，换台直接走组播，省掉那 80 ms 超时等待。
 
 两个副作用要知道：
 
 - 桥接后 `eth1.30` 是运营商网段，光猫管理页 `192.168.1.1` 不再经路由器可达，这是预期行为；要管理光猫，电脑直连光猫其他 LAN 口；
-- 回滚基线留好：OTHER 改回路由模式（DHCP、871 改写、NAT 开、DHCP 服务使能开、不绑 LAN、组播 511、IGMP Proxy 绑定 OTHER），路由器 IPTV 接口改静态 `192.168.1.143/24`、网关 `192.168.1.1`，直播立刻恢复，只是回看回到 503、FCC 不通。
+- 回滚基线留好：撤销 LAN1 的 VLAN 绑定、删除 OTHER 桥接，路由器 IPTV 接口改回静态 `192.168.1.143/24`、网关 `192.168.1.1`，直播立刻恢复，只是回看回到 503、FCC 不通。删除 OTHER 时 `eth1.30` 可能短暂抖动、PPPoE 重拨，属正常；不要删 INTERNET 桥接。
 
 > **边界**：以上是天津移动 + F7005MV3 这一套的实测。不同光猫的绑定表结构、VLAN 号都可能不同，Telnet 改数据库前先备份配置、先摸清表结构再改；如果你还在用运营商机顶盒，改桥接可能影响机顶盒，请先确认。
 
@@ -256,7 +259,7 @@ http://192.168.123.1:4022/央视/CCTV-1/catchup?playseek=${(b)yyyyMMddHHmmss}-${
 - 再确认是否需要账号/token；
 - 最后才去折腾路由。
 
-`10.128.0.0/24` 这条路由，在天津移动这套环境里是我和 `10.206.0.0/16` 一起补的，桥接后回看已实测可用；它具体对应哪个业务网段，以你的 traceroute/抓包结果为准，不要直接照搬。
+`10.128.0.0/24` 这条路由，在天津移动这套环境里是我和 `10.206.0.0/16` 一起补的；真正让回看从 503 变 200 的是 `10.206.0.0/16`（回看服务器在 `10.206.255.108`），`10.128.0.0/24` 是按原配置保留的，这次没有单独验证它的作用。要不要跟着加，以你的 traceroute/抓包结果为准，不要直接照搬。
 
 ---
 
@@ -339,7 +342,7 @@ rtp2httpd 的 External M3U 更新间隔默认是 **7200 秒（2 小时）**；�
 
 - 组播带回看那版是 `IPTV.m3u`，地址是 `https://mipha.vercel.app/iptvlist/IPTV.m3u`，156 个台；
 - 自带 `catchup-source`（154 个台）和 `?fcc=`（76 个台），EPG 头已经是 kuke31 的 `all.xml.gz`；
-- 直接把它设为 rtp2httpd 的 `external_m3u` 就能用：`/playlist.m3u` 156 个台，`/epg.xml` 返回 200（2026-12-10 18:11 实测）；
+- 直接把它设为 rtp2httpd 的 `external_m3u` 就能用（我 2026-12-10 18:11 实测 `/playlist.m3u` 156 个台、`/epg.xml` 返回 200）；不过它自带 76 条 `?fcc=`，我现在会先在自建列表服务里去掉，见 5.3；
 - 和 chilinha 比：主力台组播地址基本相同，真正地址不同的只有 2 个（环球旅游、财富天下在 mipha 里是纯 RTSP 地址）；mipha 多了天津卫视 4K、睛彩系列等，少了卡酷少儿 SD、茶频道、IPTV5+、生态环境 SD、足球 SD 这 5 个台；
 - 咪咕体育 19–22 不是真缺：同一组播地址在 mipha 里叫咪咕体育 18 / 睛彩竞技 / 睛彩篮球 / 睛彩青少，是改名了，流是一样的；mipha 的名字来自机顶盒官方频道列表，更准。
 
@@ -347,15 +350,19 @@ rtp2httpd 的 External M3U 更新间隔默认是 **7200 秒（2 小时）**；�
 
 mipha 没有公开的源码仓库或更新日程，维护是作者手动的（上次是“发现好多频道失效了”才重新扫了一遍），不是定期更新。文件本身也没有更新日期，只能靠指纹比对：2026-12-10 的 `IPTV.m3u` 是 53,833 字节，SHA256 是 `8ac969bb70ca68b11fdc761bff306a0e0856ac89a39d00d3b42bd95bde235abc`，变了就是更新过。
 
-### 5.3 Cloudflare Worker 合并版（已退役，代码留作参考）
+2026-12-13 起，我的 `external_m3u` 不再直接指向 mipha，而是指向一个自建的列表服务：返回内容与 mipha 的 156 个台一致，自动去掉 `?fcc=`（保留 `fec=4999`），EPG 仍是 kuke31。当天实测该服务返回 156 个台、0 条 `fcc=`、154 条 `catchup-source`、56 条 `fec=4999`。mipha 直接当 `external_m3u` 的写法仍然可用，只是会保留 76 条 `?fcc=`，日志里会看到 FCC 尝试。
+
+### 5.3 Cloudflare Worker：从合并版到只去 FCC 的最小版
 
 先说清楚 Worker 的定位，避免重复造轮子：
 
 - rtp2httpd 本身已经会把 `rtp://` 改写成自己的 HTTP 地址，并代理 EPG；
-- 所以如果你用 rtp2httpd 的 External M3U，Worker 的核心价值只是**替换掉 chilinha 头部那个已失效的 e.erw.cc EPG URL**（以及可选地合并自己的补充频道）；
+- 所以如果你用 rtp2httpd 的 External M3U，Worker 能做的事主要是**去掉列表里的 FCC 参数、替换掉已失效的 EPG URL**（以及可选地合并自己的补充频道）；
 - 如果你让 mytv 等播放器直接加载 Worker 的 M3U，而不经过 rtp2httpd 的列表转换，那么 Worker 才需要同时改写 `rtp://` 和 `url-tvg`。
 
-我曾按第三种架构部署过合并版（2026-12-10 部署验证）：Worker 同时拉 mipha 和 chilinha，按组播地址去重合并，mipha 优先，chilinha 只补 mipha 没有的 5 个台，一共 159 个台。**现在它已经退役**：rtp2httpd 的 `external_m3u` 直接指向 mipha 的 `IPTV.m3u` 就够了（rtp2httpd 自己改写 IP、代理 EPG），Worker 不再喂 rtp2httpd，少 5 个台换少一层依赖。下面的代码留作参考；如果还用，记得把 `?fcc=` 去掉（见 2.4 节）。原合并逻辑：环球旅游、财富天下这两个 mipha 里只有单播地址的，直播地址换成 chilinha 的组播地址，回看还留着 mipha 的。直播地址统一改成 `http://192.168.123.1:4022/rtp/`，回看地址统一改成 `http://192.168.123.1:4022/rtsp/`，EPG 统一成 kuke31，边缘缓存 1 小时。任一源拉不到就只用另一份，两份都拉不到返回 502。
+我曾按第三种架构部署过合并版（2026-12-10 部署验证）：Worker 同时拉 mipha 和 chilinha，按组播地址去重合并，mipha 优先，chilinha 只补 mipha 没有的 5 个台，一共 159 个台。合并版现在已经不再使用；**2026-12-13 起我用的是更小的版本：列表与 mipha 的 `IPTV.m3u` 同源（156 个台），去掉 URL 里的 `fcc`/`fcc-type`（保留 `fec=4999`），EPG 头继续用 kuke31。** rtp2httpd 的 `external_m3u` 指向它，rtp2httpd 自己改写 `rtp://` 并代理 EPG。当前列表实测 156 个台、0 条 `fcc=`、154 条 `catchup-source`、56 条 `fec=4999`（2026-12-13）。
+
+下面的代码保留的是早期合并版，作为参考；最小版不需要合并逻辑，核心就是对列表文本做参数删除。原合并逻辑：环球旅游、财富天下这两个 mipha 里只有单播地址的，直播地址换成 chilinha 的组播地址，回看还留着 mipha 的。直播地址统一改成 `http://192.168.123.1:4022/rtp/`，回看地址统一改成 `http://192.168.123.1:4022/rtsp/`，EPG 统一成 kuke31，边缘缓存 1 小时。任一源拉不到就只用另一份，两份都拉不到返回 502。
 
 核心逻辑（可直接部署）：
 
@@ -438,7 +445,7 @@ export default {
 
 几点说明：
 
-- 如果你走 rtp2httpd 的 External M3U，把 `rtp://` 那段改写删掉，只保留头部替换即可；rtp2httpd 会自己把 `rtp://` 转成 HTTP。其实更简单的路就是 5.2 那节：`external_m3u` 直接指向 mipha 的 `IPTV.m3u`，不用 Worker 也能看，少 5 个台，天津卫视和 CCTV4K 各出现两次（rtp2httpd 不去重）。
+- 如果你走 rtp2httpd 的 External M3U，`rtp://` 那一段改写可以删掉，只保留头部替换（以及按需去掉 `fcc` 参数）；rtp2httpd 会自己把 `rtp://` 转成 HTTP。也可以用 5.2 那节的方式直接指向 mipha 的 `IPTV.m3u`，不经过 Worker，代价是会保留 76 条 `?fcc=`，日志里会看到 FCC 尝试。
 - 缓存 1 小时；源站抖动时通常还能命中旧副本。要更稳可以加 KV/定时任务，但这里不展开。
 - 国内网络访问 `*.workers.dev` 可能不稳定，建议绑定自己的域名；如果路由器访问不了 Worker，Worker 方案就不适合你，改用本地脚本生成 M3U 更稳。
 - Worker 只处理 M3U 文本（包括改写 EPG 地址），不代理视频流；视频流仍然走本地 rtp2httpd。
@@ -452,6 +459,8 @@ curl -s https://你的-worker域名/ | grep -m1 '^http://192.168.123.1:4022/rtp/
 ```
 
 第一行应该是 `#EXTM3U x-tvg-url="https://raw.githubusercontent.com/kuke31/xmlgz/main/all.xml.gz"`，下面应该出现 `http://192.168.123.1:4022/rtp/...`。响应头里还有 `X-IPTV-Merged: mipha=156,chilinha=152,added=5,total=159`，一眼能看到合并结果。
+
+> 上面的验证对应合并版；2026-12-13 的最小版返回头是 `x-iptv-stripped-fcc: channels=156,fcc-params-removed=76`，不再有 `X-IPTV-Merged`。
 
 ### 5.4 维护清单
 
@@ -509,7 +518,7 @@ curl -s https://你的-worker域名/ | grep -m1 '^http://192.168.123.1:4022/rtp/
 - OTHER 桥接透传绑 LAN1 会占掉 LAN1 导致全家断网（已实测），不要这样改；
 - kuke31 的 EPG 对 chilinha 152 个台命中 116 个；
 - e.erw.cc 的 EPG 地址返回 567，chilinha 最后更新 2026-02-02；
-- Worker 合并版（mipha 154 + chilinha 补 5 = 159 个台）2026-12-10 部署验证过，现已退役；mipha 直接当 `external_m3u` 是当前用法（156 个台，`/epg.xml` 200）。
+- Worker 合并版（mipha + chilinha 补 5 = 159 个台）2026-12-10 部署验证过，现已退役；当前改用去掉 `?fcc=` 的最小版 Worker（列表与 mipha 同源，156 个台），2026-12-13 实测 0 条 `fcc=`、154 条 `catchup-source`、56 条 `fec=4999`；mipha 直接当 `external_m3u` 仍可用，但会保留 76 条 `?fcc=`。
 
 **可以从 rtp2httpd 上游文档/源码核实的：**
 
