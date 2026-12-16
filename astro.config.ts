@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   defineConfig,
   envField,
@@ -31,8 +34,43 @@ function normalizeSite(url: string | undefined) {
     : `https://${url}`;
 }
 
+// Glyphs used by the generated OG images. The Noto Sans SC subset is downloaded
+// from Google Fonts using only these characters, so it stays small while still
+// covering every current site title, description and post title.
+function collectOgGlyphs() {
+  const postsDir = fileURLToPath(
+    new URL("./src/content/posts", import.meta.url)
+  );
+  const postTitles = fs.existsSync(postsDir)
+    ? fs
+        .readdirSync(postsDir, { recursive: true })
+        .filter(
+          (file): file is string =>
+            typeof file === "string" && /\.mdx?$/.test(file)
+        )
+        .map(file => {
+          const source = fs.readFileSync(path.join(postsDir, file), "utf8");
+          const frontmatter =
+            source.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "";
+          return frontmatter.match(/^title:\s*(.+)$/m)?.[1] ?? "";
+        })
+    : [];
+
+  const text = [
+    config.site.title ?? "",
+    config.site.description ?? "",
+    config.site.author ?? "",
+    ...postTitles,
+  ].join("");
+
+  return [...new Set(text)].filter(char => char.trim() !== "");
+}
+
+const ogGlyphs = collectOgGlyphs();
+
 const isPreviewDeployment =
-  Boolean(process.env.CF_PAGES_BRANCH) && process.env.CF_PAGES_BRANCH !== "main";
+  Boolean(process.env.CF_PAGES_BRANCH) &&
+  process.env.CF_PAGES_BRANCH !== "main";
 
 const site =
   normalizeSite(process.env.SITE_URL) ??
@@ -45,10 +83,16 @@ export default defineConfig({
     mdx(),
     sitemap({
       filter: page => {
-        if (config.features?.showArchives === false && page.endsWith("/archives/")) {
+        if (
+          config.features?.showArchives === false &&
+          page.endsWith("/archives/")
+        ) {
           return false;
         }
-        if (/\/posts\/\d+\/$/.test(page) || /\/tags\/[^/]+\/\d+\/$/.test(page)) {
+        if (
+          /\/posts\/\d+\/$/.test(page) ||
+          /\/tags\/[^/]+\/\d+\/$/.test(page)
+        ) {
           return false;
         }
         return true;
@@ -95,6 +139,20 @@ export default defineConfig({
       weights: [300, 400, 500, 600, 700],
       styles: ["normal", "italic"],
       formats: ["woff", "ttf"],
+    },
+    {
+      name: "Noto Sans SC",
+      cssVariable: "--font-noto-sans-sc",
+      provider: fontProviders.google(),
+      fallbacks: ["sans-serif"],
+      weights: [400, 700],
+      styles: ["normal"],
+      formats: ["woff", "ttf"],
+      options: {
+        experimental: {
+          glyphs: ogGlyphs,
+        },
+      },
     },
   ],
   env: {
