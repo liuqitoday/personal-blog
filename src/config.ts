@@ -34,6 +34,7 @@ const config: ResolvedAstroPaperConfig = {
     editPost: userConfig.features?.editPost ?? { enabled: false },
     search: userConfig.features?.search ?? "pagefind",
   },
+  comments: userConfig.comments,
   socials: userConfig.socials ?? [],
   shareLinks: userConfig.shareLinks ?? [],
 };

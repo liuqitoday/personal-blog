@@ -4,6 +4,7 @@ export interface UIStrings {
     posts: string;
     tags: string;
     about: string;
+    guestbook: string;
     archives: string;
     search: string;
   };
@@ -20,6 +21,7 @@ export interface UIStrings {
     previousPost: string;
     nextPost: string;
     views: string;
+    comments: string;
   };
   pagination: {
     prev: string;
@@ -44,6 +46,9 @@ export interface UIStrings {
 
     tagsTitle: string;
     tagsDesc: string;
+
+    guestbookTitle: string;
+    guestbookDesc: string;
 
     postsTitle: string;
     postsDesc: string;

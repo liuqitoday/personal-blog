@@ -92,10 +92,23 @@ interface ShareLink {
   linkTitle?: string;
 }
 
+interface GiscusConfig {
+  /** GitHub repository in "owner/name" format */
+  repo: string;
+  /** GitHub repository node ID from https://giscus.app */
+  repoId: string;
+  /** GitHub Discussions category name */
+  category: string;
+  /** GitHub Discussions category node ID from https://giscus.app */
+  categoryId: string;
+}
+
 interface AstroPaperConfig {
   site: SiteConfig;
   posts?: PostsConfig;
   features?: FeaturesConfig;
+  /** Giscus comments configuration (post comments + guestbook) */
+  comments?: GiscusConfig;
   /** Social profile links shown in header/footer */
   socials?: SocialLink[];
   /** Share links shown on post detail pages */
@@ -121,6 +134,7 @@ export interface ResolvedAstroPaperConfig {
   site: ResolvedSiteConfig;
   posts: Required<PostsConfig>;
   features: Required<FeaturesConfig>;
+  comments?: GiscusConfig;
   socials: SocialLink[];
   shareLinks: ShareLink[];
 }

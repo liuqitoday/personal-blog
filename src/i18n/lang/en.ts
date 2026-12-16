@@ -6,6 +6,7 @@ export default {
     posts: "Posts",
     tags: "Tags",
     about: "About",
+    guestbook: "Guestbook",
     archives: "Archives",
     search: "Search",
   },
@@ -22,6 +23,7 @@ export default {
     previousPost: "Previous Post",
     nextPost: "Next Post",
     views: "views",
+    comments: "Comments",
   },
   pagination: {
     prev: "Prev",
@@ -46,6 +48,10 @@ export default {
 
     tagsTitle: "Tags",
     tagsDesc: "All the tags used in posts.",
+
+    guestbookTitle: "Guestbook",
+    guestbookDesc:
+      "Leave a message here. Sign in with GitHub to post a comment.",
 
     postsTitle: "Posts",
     postsDesc: "All the articles I've posted.",

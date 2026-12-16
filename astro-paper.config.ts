@@ -25,9 +25,15 @@ export default defineAstroPaperConfig({
     showBackButton: true,
     editPost: {
       enabled: true,
-      url: "https://github.com/liuqitoday/personal-blog/edit/theme/astro-paper/",
+      url: "https://github.com/liuqitoday/personal-blog/edit/main/",
     },
     search: "pagefind",
+  },
+  comments: {
+    repo: "liuqitoday/personal-blog",
+    repoId: "R_kgDORltYDw",
+    category: "Announcements",
+    categoryId: "DIC_kwDORltYD84DNm_C",
   },
   socials: [
     { name: "github", url: "https://github.com/liuqitoday/personal-blog" },

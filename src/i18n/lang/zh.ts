@@ -6,6 +6,7 @@ export default {
     posts: "文章",
     tags: "标签",
     about: "关于",
+    guestbook: "留言板",
     archives: "归档",
     search: "搜索",
   },
@@ -22,6 +23,7 @@ export default {
     previousPost: "上一篇",
     nextPost: "下一篇",
     views: "次阅读",
+    comments: "评论",
   },
   pagination: {
     prev: "上一页",
@@ -46,6 +48,9 @@ export default {
 
     tagsTitle: "标签",
     tagsDesc: "文章中使用过的全部标签。",
+
+    guestbookTitle: "留言板",
+    guestbookDesc: "欢迎在这里留言交流。登录 GitHub 账号后即可发表评论。",
 
     postsTitle: "文章",
     postsDesc: "已发布的全部文章。",
