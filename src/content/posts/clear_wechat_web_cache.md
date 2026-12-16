@@ -7,6 +7,7 @@ tags:
   - "网络"
 description: "微信内置浏览器清缓存：Android 打开 debugx5，iOS 退出账号重新登录。"
 ---
+
 <h2 id="清除微信网页缓存"><a href="#清除微信网页缓存" class="headerlink" title="清除微信网页缓存"></a>清除微信网页缓存</h2><h4 id="Android"><a href="#Android" class="headerlink" title="Android"></a>Android</h4><blockquote>
 <p>微信内打开 <a href="http://debugx5.qq.com/">http://debugx5.qq.com/</a></p>
 </blockquote>

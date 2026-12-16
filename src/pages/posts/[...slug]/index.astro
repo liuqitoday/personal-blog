@@ -123,7 +123,9 @@ const ogImage = ogImageUrl
 
     <div class="my-2 flex flex-wrap items-center gap-2">
       <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
-      <span aria-hidden="true" class="text-muted-foreground">|</span>
+      <span aria-hidden="true" class="text-muted-foreground">
+        |
+      </span>
       <ViewCount size="lg" />
       <span
         aria-hidden="true"
@@ -155,7 +157,9 @@ const ogImage = ogImageUrl
     <BackToTopButton />
 
     <ul class="mt-4 mb-8 flex flex-wrap gap-4 sm:my-8">
-      {tags.map(tag => <Tag tag={slugifyStr(tag)} tagName={tag} size="sm" />)}
+      {tags.map(tag => (
+        <Tag tag={slugifyStr(tag)} tagName={tag} size="sm" />
+      ))}
     </ul>
 
     <ShareLinks />

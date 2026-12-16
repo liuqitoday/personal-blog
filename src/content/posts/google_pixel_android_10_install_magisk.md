@@ -7,6 +7,7 @@ tags:
   - "Android"
 description: "在 macOS 上通过 adb 和 fastboot，为 Google Pixel（Android 10）解锁 bootloader、提取并修补 boot.img，完成 Magisk 安装的完整步骤记录。"
 ---
+
 <h3 id="Mac-安装-android-platform-tools">Mac 安装 android-platform-tools</h3>
 
 ```bash

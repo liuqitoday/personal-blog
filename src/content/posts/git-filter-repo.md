@@ -7,6 +7,7 @@ tags:
   - "Git"
 description: "简介 git filter-repo 是一个快速而灵活的工具，用于修改 Git 仓库的历史记录。 它可以用于许多任务，例如： 重写提交历史记录 清理旧的大型文件 将仓库拆分成几个小仓库 将多个仓库合并成一个 移除密码和其他敏感数据 Git-Filter-Repo的一些特性是： 处理速度快 灵活，可配置性高 保留提交的作"
 ---
+
 <h2 id="简介">简介</h2><p>git filter-repo 是一个快速而灵活的工具，用于修改 Git 仓库的历史记录。</p><p>它可以用于许多任务，例如：</p><ul><li>重写提交历史记录</li><li>清理旧的大型文件</li><li>将仓库拆分成几个小仓库</li><li>将多个仓库合并成一个</li><li>移除密码和其他敏感数据</li></ul><p>Git-Filter-Repo的一些特性是：</p><ul><li>处理速度快</li><li>灵活，可配置性高</li><li>保留提交的作者和时间戳信息</li><li>可以对文件进行重命名和重构</li><li>可以对提交信息进行修改和删除</li><li>可以对提交信息进行搜索和替换</li><li>可以使用Python脚本进行自定义修改</li></ul><h2 id="安装">安装</h2><p>MacOS 使用 homebrew 包管理工具进行安装，命令如下，其他方式参考官方文档</p>
 
 ```bash
@@ -66,4 +67,3 @@ git filter-repo --path path/to/subdir
 ```bash
 git filter-repo --subdirectory-filter path/to/subdir
 ```
-

@@ -7,6 +7,7 @@ tags:
   - "网络"
 description: "用 frp 做内网穿透：服务端与客户端的最小配置，以及 SSH、HTTP 的常见用法。"
 ---
+
 <h2 id="frp-内网穿透"><a href="#frp-内网穿透" class="headerlink" title="frp 内网穿透"></a>frp 内网穿透</h2><h3 id="前言"><a href="#前言" class="headerlink" title="前言"></a>前言</h3><p>对于没有公网IP的用户来说，从公网中访问自己的私有设备是一件不太容易的事。</p>
 <p>此时可能我们需要内网穿透，内网穿透的方案有很多，这次我们使用frp来实现。</p>
 <h3 id="frp简介"><a href="#frp简介" class="headerlink" title="frp简介"></a>frp简介</h3><p>frp 是一个可用于内网穿透的高性能的反向代理应用，支持 tcp, udp 协议，为 http 和 https 应用协议提供了额外的能力，且尝试性支持了点对点穿透。</p>
@@ -30,9 +31,9 @@ tar -zxvf frp_0.27.0_linux_amd64.tar.gz
 [common]
 bind_port = 7000
 # 客户端与服务端token一致才可连接成功
-token = 676767 
+token = 676767
 # dashboard的端口、用户名、密码，启动后可以访问server_ip:port查看对一些信息的监控
-dashboard_port = 7500 
+dashboard_port = 7500
 dashboard_user = liuqitech
 dashboard_pwd = liuqitech
 ```

@@ -7,13 +7,14 @@ tags:
   - "Java"
 description: "MyBatis OGNL 把数字 0 判成 false 的原因，以及用 @type@ 强制对象类型的写法。"
 ---
+
 <p>在使用MyBatis过程中可能会遇到如下问题</p>
 <p>mapper.xml中，当type为数字类型并且值为0时，下面的if test判断为false</p>
 
 ```xml
-<if test="type != null and type != ''">  
-    and type = #{type}   
-</if>  
+<if test="type != null and type != ''">
+    and type = #{type}
+</if>
 ```
 
 <p>经过查阅相关资料发现MyBatis中if test的解析是使用的OGNL表达式。</p>

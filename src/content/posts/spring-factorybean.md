@@ -8,6 +8,7 @@ tags:
   - "Spring"
 description: "简述 org.springframework.beans.factory.FactoryBean<T> 是 Spring 容器提供的一种可以扩展容器对象实例化逻辑的接口。 FactoryBean ，其主语是Ben，定于为Factory，也就是说，它本身与其他注册到容器中的对象一样，只是一个Bean而已，只不过这种类型的"
 ---
+
 <h4 id="简述">简述</h4><p><code>org.springframework.beans.factory.FactoryBean&lt;T&gt;</code>是<code>Spring</code>容器提供的一种可以扩展容器对象实例化逻辑的接口。<code>FactoryBean</code>，其主语是Ben，定于为Factory，也就是说，它本身与其他注册到容器中的对象一样，只是一个Bean而已，只不过这种类型的Bean本身就是生产对象的工厂。</p><h4 id="接口定义">接口定义</h4><p>它的接口定义如下</p>
 
 ```text
@@ -26,34 +27,34 @@ public interface FactoryBean<T> {
 
 ```java
 public class Tool {
- 
+
     private int id;
- 
+
     // standard constructors, getters and setters
 }
 ```
 
 ```java
 public class ToolFactory implements FactoryBean<Tool> {
- 
+
     private int factoryId;
     private int toolId;
- 
+
     @Override
     public Tool getObject() throws Exception {
         return new Tool(toolId);
     }
- 
+
     @Override
     public Class<?> getObjectType() {
         return Tool.class;
     }
- 
+
     @Override
     public boolean isSingleton() {
         return false;
     }
- 
+
     // standard setters and getters
 }
 ```
@@ -62,7 +63,7 @@ public class ToolFactory implements FactoryBean<Tool> {
 
 ```xml
 <beans ...>
- 
+
     <bean id="tool" class="com.baeldung.factorybean.ToolFactory">
         <property name="factoryId" value="9090"/>
         <property name="toolId" value="1"/>
@@ -75,7 +76,7 @@ public class ToolFactory implements FactoryBean<Tool> {
 ```java
 @Configuration
 public class FactoryBeanAppConfig {
-  
+
     @Bean(name = "tool")
     public ToolFactory toolFactory() {
         ToolFactory factory = new ToolFactory();
@@ -83,7 +84,7 @@ public class FactoryBeanAppConfig {
         factory.setToolId(2);
         return factory;
     }
- 
+
     @Bean
     public Tool tool() throws Exception {
         return toolFactory().getObject();
@@ -97,11 +98,10 @@ public class FactoryBeanAppConfig {
 public class FactoryBeanTest {
     @Autowired
     private Tool tool;
- 
+
     @Test
     public void test() {
         assertThat(tool.getId(), equalTo(1));
     }
 }
 ```
-

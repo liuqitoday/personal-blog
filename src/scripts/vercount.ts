@@ -38,7 +38,9 @@ function extract(payload: unknown): CounterData | null {
     site_uv?: unknown;
   };
   const src =
-    root.data && typeof root.data === "object" ? root.data : (root as Record<string, unknown>);
+    root.data && typeof root.data === "object"
+      ? root.data
+      : (root as Record<string, unknown>);
 
   const site_pv = Number(src.site_pv ?? 0);
   const page_pv = Number(src.page_pv ?? 0);

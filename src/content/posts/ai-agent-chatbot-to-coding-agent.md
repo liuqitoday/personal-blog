@@ -47,13 +47,13 @@ Agent：[思考] 我需要先看一下项目结构，了解代码规范...
 
 区别不在于“更聪明”，而在于它有了执行任务的闭环能力。
 
-| 维度 | ChatBot | Agent |
-|------|---------|-------|
-| 交互模式 | 一问一答 | 多步循环 |
-| 自主性 | 被动响应 | 主动规划、拆解、执行 |
-| 工具使用 | 无 / 有限 | 完整工具调用能力 |
-| 产出形式 | 文本回答 | 文本 + 真实副作用 |
-| 错误处理 | 报告错误 | 分析错误原因并继续尝试 |
+| 维度     | ChatBot   | Agent                  |
+| -------- | --------- | ---------------------- |
+| 交互模式 | 一问一答  | 多步循环               |
+| 自主性   | 被动响应  | 主动规划、拆解、执行   |
+| 工具使用 | 无 / 有限 | 完整工具调用能力       |
+| 产出形式 | 文本回答  | 文本 + 真实副作用      |
+| 错误处理 | 报告错误  | 分析错误原因并继续尝试 |
 
 一句话概括：**ChatBot 告诉你答案，Agent 帮你把事情做了。**
 
@@ -86,12 +86,12 @@ Agent = LLM + Tools + Loop
 
 不是所有问题都值得做成 Agent。一个很实用的判断方式，是同时看两件事：**任务目标是否清晰**，以及 **结果是否可以自动验证**。
 
-| 任务特征 | 更适合什么方案 |
-|----------|----------------|
-| 目标清晰，结果可自动验证 | 很适合 Agent |
+| 任务特征                     | 更适合什么方案                         |
+| ---------------------------- | -------------------------------------- |
+| 目标清晰，结果可自动验证     | 很适合 Agent                           |
 | 目标清晰，但验收必须人工完成 | 可以做 Agent，但吞吐量会被人工审核卡住 |
-| 目标模糊，但有自动反馈 | 容易“高效地做错事” |
-| 目标模糊，结果也难验证 | 往往不适合高自主度 Agent |
+| 目标模糊，但有自动反馈       | 容易“高效地做错事”                     |
+| 目标模糊，结果也难验证       | 往往不适合高自主度 Agent               |
 
 对 Coding Agent 来说，代码修改、测试运行、日志分析、PR 修复这类任务特别适合，因为目标相对明确，也容易绑定自动化反馈。相反，开放式研究、模糊创作、多方协商这类任务，对模型本身的上限依赖更高，工程补强能解决的问题有限。
 
@@ -142,12 +142,12 @@ flowchart LR
 
 工具是 Agent 真正“做事”的来源。常见工具包括：
 
-| 类型 | 示例 |
-|------|------|
-| 文件操作 | 读文件、写文件、列目录 |
-| 命令执行 | 运行 shell 命令、执行脚本 |
+| 类型     | 示例                           |
+| -------- | ------------------------------ |
+| 文件操作 | 读文件、写文件、列目录         |
+| 命令执行 | 运行 shell 命令、执行脚本      |
 | 信息检索 | 搜索引擎、数据库查询、API 调用 |
-| 代码分析 | 依赖分析、语法解析、测试执行 |
+| 代码分析 | 依赖分析、语法解析、测试执行   |
 
 一个好工具至少要包含：**名称**、**描述**、**参数定义**。如果要提高稳定性，最好再加上两件事：
 
@@ -158,12 +158,12 @@ flowchart LR
 
 记忆不是单一概念，实际落地时通常至少分四层：
 
-| 类型 | 作用 | 典型载体 |
-|------|------|----------|
-| 工作记忆 | 当前任务需要的即时上下文 | 会话消息、系统提示 |
-| 程序性记忆 | “这类事情怎么做” | Skills、操作手册 |
-| 情景记忆 | 历史上发生过什么 | 会话日志、JSONL 历史 |
-| 语义记忆 | 沉淀下来的稳定事实 | `MEMORY.md`、用户偏好 |
+| 类型       | 作用                     | 典型载体              |
+| ---------- | ------------------------ | --------------------- |
+| 工作记忆   | 当前任务需要的即时上下文 | 会话消息、系统提示    |
+| 程序性记忆 | “这类事情怎么做”         | Skills、操作手册      |
+| 情景记忆   | 历史上发生过什么         | 会话日志、JSONL 历史  |
+| 语义记忆   | 沉淀下来的稳定事实       | `MEMORY.md`、用户偏好 |
 
 ### 3.4 Orchestrator：编排器
 
@@ -207,7 +207,7 @@ flowchart LR
 
 ### 4.1 什么是 ReAct？
 
-ReAct 来自论文 *ReAct: Synergizing Reasoning and Acting in Language Models*。它的核心思想是：**推理和行动要交替进行**。
+ReAct 来自论文 _ReAct: Synergizing Reasoning and Acting in Language Models_。它的核心思想是：**推理和行动要交替进行**。
 
 - 只推理不行动，容易幻觉
 - 只行动不推理，容易乱用工具
@@ -228,11 +228,11 @@ flowchart LR
 
 ### 4.3 为什么它有效？
 
-| 方式 | 主要问题 |
-|------|----------|
-| 纯 Chain-of-Thought | 容易脱离真实世界信息 |
-| 纯 Tool Use | 缺少规划，执行零散 |
-| ReAct | 推理有依据，行动有方向 |
+| 方式                | 主要问题               |
+| ------------------- | ---------------------- |
+| 纯 Chain-of-Thought | 容易脱离真实世界信息   |
+| 纯 Tool Use         | 缺少规划，执行零散     |
+| ReAct               | 推理有依据，行动有方向 |
 
 ReAct 的另一个优势是可解释性强。你能看到模型为什么调用某个工具，也能看到工具结果如何影响下一步。
 
@@ -304,14 +304,16 @@ sequenceDiagram
 {
   "role": "assistant",
   "content": "我需要先读取这个文件的内容...",
-  "tool_calls": [{
-    "id": "call_abc123",
-    "type": "function",
-    "function": {
-      "name": "read_file",
-      "arguments": "{\"path\": \"src/Main.java\"}"
+  "tool_calls": [
+    {
+      "id": "call_abc123",
+      "type": "function",
+      "function": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"src/Main.java\"}"
+      }
     }
-  }]
+  ]
 }
 ```
 
@@ -341,11 +343,11 @@ sequenceDiagram
 
 一个很有用的原则是 ACI，可以理解为 **Agent-Computer Interface**。它强调：工具应该围绕 Agent 的任务目标设计，而不是直接把底层 API 原样暴露出来。
 
-| 差的设计 | 更好的设计 |
-|----------|------------|
+| 差的设计                                            | 更好的设计                                 |
+| --------------------------------------------------- | ------------------------------------------ |
 | `create_file` + `write_content` + `set_permissions` | `create_script(path, content, executable)` |
-| `get_logs` + `filter_logs` + `count_errors` | `analyze_error_logs(service, since)` |
-| 一堆名字相近的写操作 | 少量职责清晰、边界明确的工具 |
+| `get_logs` + `filter_logs` + `count_errors`         | `analyze_error_logs(service, since)`       |
+| 一堆名字相近的写操作                                | 少量职责清晰、边界明确的工具               |
 
 想让工具更好用，至少有四个实践建议：
 
@@ -362,14 +364,14 @@ sequenceDiagram
 
 增强 LLM 本身是所有模式的底座；真正决定控制流的，通常是下面几种结构：
 
-| 模式 | 说明 | 适用场景 |
-|------|------|---------|
-| 提示链 Prompt Chaining | 固定顺序的多次调用 | 生成、审查、修正 |
-| 路由 Routing | 先分类，再分发处理 | 客服、意图识别 |
-| 并行 Parallelization | 多路分析后聚合 | 多视角评估、投票 |
-| 编排者-工作者 Orchestrator-Workers | 动态拆解任务，分配给子任务执行者 | 复杂多步骤流程 |
-| 评估器-优化器 Evaluator-Optimizer | 生成结果，再基于反馈持续修正 | 文案改写、创意生成、翻译 |
-| 自主 Agent | 在循环里自主决策 | 开放式任务、复杂开发任务 |
+| 模式                               | 说明                             | 适用场景                 |
+| ---------------------------------- | -------------------------------- | ------------------------ |
+| 提示链 Prompt Chaining             | 固定顺序的多次调用               | 生成、审查、修正         |
+| 路由 Routing                       | 先分类，再分发处理               | 客服、意图识别           |
+| 并行 Parallelization               | 多路分析后聚合                   | 多视角评估、投票         |
+| 编排者-工作者 Orchestrator-Workers | 动态拆解任务，分配给子任务执行者 | 复杂多步骤流程           |
+| 评估器-优化器 Evaluator-Optimizer  | 生成结果，再基于反馈持续修正     | 文案改写、创意生成、翻译 |
+| 自主 Agent                         | 在循环里自主决策                 | 开放式任务、复杂开发任务 |
 
 一个很实用的原则是：**先从最简单的方案开始，只在必要时增加复杂度。**
 
@@ -400,13 +402,13 @@ sequenceDiagram
 
 一个很实用的做法，是按“稳定性”和“使用频率”给信息分层：
 
-| 层级 | 放什么 | 原则 |
-|------|--------|------|
-| 常驻层 | 身份定义、硬约束、绝对禁止项 | 短、硬、稳定 |
-| 按需加载层 | Skills、领域知识、长文档 | 默认不进上下文，需要时再读 |
-| 运行时注入层 | 当前时间、渠道 ID、用户偏好 | 每轮按需拼接 |
-| 记忆层 | 跨会话沉淀的事实和经验 | 需要时检索，不默认全量注入 |
-| 系统层 | Hooks、Linter、权限规则 | 尽量不进 Prompt，放到代码里执行 |
+| 层级         | 放什么                       | 原则                            |
+| ------------ | ---------------------------- | ------------------------------- |
+| 常驻层       | 身份定义、硬约束、绝对禁止项 | 短、硬、稳定                    |
+| 按需加载层   | Skills、领域知识、长文档     | 默认不进上下文，需要时再读      |
+| 运行时注入层 | 当前时间、渠道 ID、用户偏好  | 每轮按需拼接                    |
+| 记忆层       | 跨会话沉淀的事实和经验       | 需要时检索，不默认全量注入      |
+| 系统层       | Hooks、Linter、权限规则      | 尽量不进 Prompt，放到代码里执行 |
 
 一个判断标准非常有用：**凡是可以用代码、Hook、Linter 或工具边界表达的确定性逻辑，就不要反复塞进 Prompt。**
 
@@ -468,9 +470,9 @@ Agent 不具备天然的时间连续性。一次会话结束，当前上下文�
 ```json
 {
   "tasks": [
-    {"id": "1", "desc": "读取现有配置", "status": "completed"},
-    {"id": "2", "desc": "修改数据库 schema", "status": "in_progress"},
-    {"id": "3", "desc": "更新 API 接口", "status": "pending"}
+    { "id": "1", "desc": "读取现有配置", "status": "completed" },
+    { "id": "2", "desc": "修改数据库 schema", "status": "in_progress" },
+    { "id": "3", "desc": "更新 API 接口", "status": "pending" }
   ]
 }
 ```
@@ -590,12 +592,12 @@ public class ConversationHistory {
 
 对话里常见四种消息角色：
 
-| 角色 | 说明 |
-|------|------|
-| `system` | 行为规范和边界 |
-| `user` | 用户输入 |
+| 角色        | 说明                       |
+| ----------- | -------------------------- |
+| `system`    | 行为规范和边界             |
+| `user`      | 用户输入                   |
 | `assistant` | 模型回复，可能包含工具调用 |
-| `tool` | 工具返回结果 |
+| `tool`      | 工具返回结果               |
 
 ### 8.5 LLMClient：请求大模型接口
 
@@ -713,12 +715,12 @@ public void run(ConversationHistory history) {
 
 这种方式的价值在于：
 
-| 优势 | 说明 |
-|------|------|
+| 优势     | 说明                            |
+| -------- | ------------------------------- |
 | 深入理解 | 能真正看清 Agent 的底层运行方式 |
-| 最小依赖 | 没有多余框架负担 |
-| 完全可控 | 错误处理、日志、策略都自己掌握 |
-| 易于调试 | 直接看请求、响应和工具结果 |
+| 最小依赖 | 没有多余框架负担                |
+| 完全可控 | 错误处理、日志、策略都自己掌握  |
+| 易于调试 | 直接看请求、响应和工具结果      |
 
 理解原理之后，再去用框架，判断会准确很多。
 
@@ -822,14 +824,14 @@ Agent 并不是只能做编码。凡是目标相对清晰、结果可以验证�
 
 ### 11.1 常见框架
 
-| 框架 | 语言 | 特点 |
-|------|------|------|
-| LangChain / LangGraph | Python, JS | 生态最广，适合复杂编排 |
-| Spring AI | Java | 更适合企业 Java 场景 |
-| Vercel AI SDK | TypeScript | 前端和流式体验友好 |
-| AutoGen | Python | 偏多 Agent 协作 |
-| CrewAI | Python | 基于角色的多 Agent 编排 |
-| LlamaIndex | Python | 偏检索增强与知识场景 |
+| 框架                  | 语言       | 特点                    |
+| --------------------- | ---------- | ----------------------- |
+| LangChain / LangGraph | Python, JS | 生态最广，适合复杂编排  |
+| Spring AI             | Java       | 更适合企业 Java 场景    |
+| Vercel AI SDK         | TypeScript | 前端和流式体验友好      |
+| AutoGen               | Python     | 偏多 Agent 协作         |
+| CrewAI                | Python     | 基于角色的多 Agent 编排 |
+| LlamaIndex            | Python     | 偏检索增强与知识场景    |
 
 ### 11.2 协议标准
 
@@ -874,9 +876,9 @@ A2A 面向的是 Agent 与 Agent 之间的通信与协作，适合多智能体�
 
 ## 参考资料
 
-- Anthropic, *Building Effective Agents*  
+- Anthropic, _Building Effective Agents_  
   https://www.anthropic.com/engineering/building-effective-agents
-- Yao et al., *ReAct: Synergizing Reasoning and Acting in Language Models*  
+- Yao et al., _ReAct: Synergizing Reasoning and Acting in Language Models_  
   https://arxiv.org/abs/2210.03629
 - Anthropic, Tool Use Documentation  
   https://docs.anthropic.com/en/docs/build-with-claude/tool-use/overview
@@ -884,7 +886,7 @@ A2A 面向的是 Agent 与 Agent 之间的通信与协作，适合多智能体�
   https://modelcontextprotocol.io/
 - OpenAI, Function Calling Guide  
   https://platform.openai.com/docs/guides/function-calling
-- Wei et al., *Chain-of-Thought Prompting Elicits Reasoning in Large Language Models*  
+- Wei et al., _Chain-of-Thought Prompting Elicits Reasoning in Large Language Models_  
   https://arxiv.org/abs/2201.11903
 - HiTw93, X Article  
   https://x.com/HiTw93/article/2034627967926825175

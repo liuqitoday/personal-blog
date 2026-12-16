@@ -7,6 +7,7 @@ tags:
   - "网络"
 description: "用 PushBear 做微信模板一对多推送，附一份喝水提醒的 Python 定时脚本。"
 ---
+
 <h2 id="PushBear试用-喝水提醒小助手"><a href="#PushBear试用-喝水提醒小助手" class="headerlink" title="PushBear试用 - 喝水提醒小助手"></a>PushBear试用 - 喝水提醒小助手</h2><h3 id="PushBear简介"><a href="#PushBear简介" class="headerlink" title="PushBear简介"></a>PushBear简介</h3><p>基于微信模板的一对多消息送达服务</p>
 <h3 id="接入说明"><a href="#接入说明" class="headerlink" title="接入说明"></a>接入说明</h3><p>详见官网 <a href="http://pushbear.ftqq.com/">http://pushbear.ftqq.com</a></p>
 
@@ -37,4 +38,3 @@ if __name__ == "__main__":
     sched.add_job(remind, 'cron', hour='10,11,14,15,16,17,18,21', minute=6)
     sched.start()
 ```
-

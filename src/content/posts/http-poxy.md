@@ -7,6 +7,7 @@ tags:
   - "网络"
 description: "Java 设置 HTTP/HTTPS 代理的几种方式：系统属性、Proxy 对象，以及忽略证书校验的注意点。"
 ---
+
 <h3 id="背景"><a href="#背景" class="headerlink" title="背景"></a>背景</h3><p>经常会遇到服务器端限制访问速度，常见的是限制IP，这时候我们就需要设置代理IP来解除这种限制。</p>
 <h3 id="设置代理IP（多种实现方式）"><a href="#设置代理IP（多种实现方式）" class="headerlink" title="设置代理IP（多种实现方式）"></a>设置代理IP（多种实现方式）</h3><h4 id="设置系统属性方式"><a href="#设置系统属性方式" class="headerlink" title="设置系统属性方式"></a>设置系统属性方式</h4><p>发送HTTP请求前通过设置JVM中的系统属性来实现</p>
 
@@ -65,4 +66,3 @@ public class ClientExecuteProxy {
 
 }
 ```
-

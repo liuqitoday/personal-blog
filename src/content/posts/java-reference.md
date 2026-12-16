@@ -7,6 +7,7 @@ tags:
   - "Java"
 description: "Java 对象的引用划分为4种，它们由强到弱依次是 强引用 、 软引用 、 弱引用 、 虚引用 。这样划分的作用是可以更好的控制对象的声明周期，有利于JVM 进行垃圾回收。"
 ---
+
 <p>Java 对象的引用划分为4种，它们由强到弱依次是<strong>强引用</strong>、<strong>软引用</strong>、<strong>弱引用</strong>、<strong>虚引用</strong>。这样划分的作用是可以更好的控制对象的声明周期，有利于JVM 进行垃圾回收。</p><h5 id="强引用（StrongReference）">强引用（StrongReference）</h5><p>强引用就是我们最常见的普通对象引用，通常我们通过<code>new</code>来创建的对象所产生的引用就是强引用，强引用的对象不可被JVM垃圾收集器回收。</p><p>比如下面这段代码，<code>obj</code>和<code>str</code>都是强引用。</p>
 
 ```text
@@ -21,7 +22,7 @@ public class Main {
     public static void main(String[] args) {
         new Main().fun1();
     }
-     
+
     public void fun1() {
         Object object = new Object();
         Object[] objArr = new Object[1000];
@@ -41,9 +42,9 @@ System.out.println(sr.get());
 ```java
 public class Main {
     public static void main(String[] args) {
-     
+
         WeakReference<String> sr = new WeakReference<String>(new String("hello"));
-         
+
         System.out.println(sr.get()); // hello
         System.gc();                //通知JVM的gc进行垃圾回收
         System.out.println(sr.get()); // null

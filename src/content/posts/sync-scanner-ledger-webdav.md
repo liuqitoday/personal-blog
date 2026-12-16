@@ -33,13 +33,13 @@ description: "群晖 Cloud Sync 每次 daemon 启动都会逐目录对账远端�
 
 ## 现成方案为什么都不行
 
-| 方案 | 结论 |
-| --- | --- |
-| Cloud Sync 保持现状 | 每次启动都全量对账，改方向无效 |
-| Kopia / restic / Duplicati | 仓库格式接不了云端已有的明文文件，首次必须全量上传 |
-| rclone 单独用 | 没有持久索引，每次仍要列远端；WebDAV 的 mtime 不可靠，默认比较会反复重传 |
-| Hyper Backup | DSM 的目标列表里没有 WebDAV |
-| Syncthing | 不能对接 WebDAV，而且启动也做 initial scan |
+| 方案                       | 结论                                                                     |
+| -------------------------- | ------------------------------------------------------------------------ |
+| Cloud Sync 保持现状        | 每次启动都全量对账，改方向无效                                           |
+| Kopia / restic / Duplicati | 仓库格式接不了云端已有的明文文件，首次必须全量上传                       |
+| rclone 单独用              | 没有持久索引，每次仍要列远端；WebDAV 的 mtime 不可靠，默认比较会反复重传 |
+| Hyper Backup               | DSM 的目标列表里没有 WebDAV                                              |
+| Syncthing                  | 不能对接 WebDAV，而且启动也做 initial scan                               |
 
 我需要的其实是一个很薄的东西：**一份"哪些文件已经传过"的本地账本，加一个每天跑一次的上传编排**。没有实时同步、没有版本历史、不改远端、不删远端。
 

@@ -7,6 +7,7 @@ tags:
   - "Java"
 description: "前提条件 确保使用 root 用户或具有 sudo 权限的用户登陆。 OpenJDK 通过 yum search 命令查看java相关包 1 yum search java | grep openjdk 版本 jre jdk 11 java-11-openjdk.x86_64 java-11-openjdk-devel"
 ---
+
 <h4 id="前提条件">前提条件</h4><p>确保使用<em>root</em>用户或具有<em>sudo</em>权限的用户登陆。</p><h4 id="OpenJDK">OpenJDK</h4><p>通过<code>yum search</code>命令查看java相关包</p>
 
 ```bash
@@ -66,7 +67,7 @@ There are 2 programs which provide 'java'.
    1           java-11-openjdk.x86_64 (/usr/lib/jvm/java-11-openjdk-11.0.6.10-1.el7_7.x86_64/bin/java)
 *+ 2           /usr/java/jdk-11/bin/java
 
-Enter to keep the current selection[+], or type selection number: 
+Enter to keep the current selection[+], or type selection number:
 ```
 
 <p>通过输入对应数字并按Enter即可。</p>

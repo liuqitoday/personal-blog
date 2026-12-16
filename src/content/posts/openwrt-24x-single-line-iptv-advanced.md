@@ -22,17 +22,17 @@ modDatetime: 2026-12-13T03:00:00.000Z
 
 下面的“实测”都来自我在天津移动这套环境，**不是全国通用结论**：
 
-| 项目 | 值 | 备注 |
-| --- | --- | --- |
-| 光猫 IPTV 模式 | 桥接（2026-12-12 起） | 2026-12-12 换上 F7005MV3；VLAN 绑定 30→871、组播 511；回看已通，FCC 被服务端拒绝 |
-| IPTV VLAN | 路由器侧 `30` → WAN 侧 `871`，组播 `511` | 30 只是路由器侧标签；同城不同光猫仍可能不同 |
-| 路由器 LAN | `192.168.123.1` | 你的可能不同 |
-| rtp2httpd 端口 | `4022` | 默认 `5140` |
-| rtp2httpd 版本 | `3.17.2` | 本文验证的版本 |
-| 光猫管理地址 | `192.168.1.1` | 不是路由器地址 |
-| 天津移动 FCC | `10.206.255.108:8027` | 华为协议，rtp2httpd 官方汇总里也有 |
-| 实测单台码率 | 约 `9.1 Mbps` | 高清频道直播/回看；4K 更高 |
-| 路由器 IPTV 地址 | DHCP 拿到 `10.180.x.x/16`，网关 `10.180.0.1` | 桥接后运营商下发，地址随租约变化，以实际为准 |
+| 项目             | 值                                           | 备注                                                                             |
+| ---------------- | -------------------------------------------- | -------------------------------------------------------------------------------- |
+| 光猫 IPTV 模式   | 桥接（2026-12-12 起）                        | 2026-12-12 换上 F7005MV3；VLAN 绑定 30→871、组播 511；回看已通，FCC 被服务端拒绝 |
+| IPTV VLAN        | 路由器侧 `30` → WAN 侧 `871`，组播 `511`     | 30 只是路由器侧标签；同城不同光猫仍可能不同                                      |
+| 路由器 LAN       | `192.168.123.1`                              | 你的可能不同                                                                     |
+| rtp2httpd 端口   | `4022`                                       | 默认 `5140`                                                                      |
+| rtp2httpd 版本   | `3.17.2`                                     | 本文验证的版本                                                                   |
+| 光猫管理地址     | `192.168.1.1`                                | 不是路由器地址                                                                   |
+| 天津移动 FCC     | `10.206.255.108:8027`                        | 华为协议，rtp2httpd 官方汇总里也有                                               |
+| 实测单台码率     | 约 `9.1 Mbps`                                | 高清频道直播/回看；4K 更高                                                       |
+| 路由器 IPTV 地址 | DHCP 拿到 `10.180.x.x/16`，网关 `10.180.0.1` | 桥接后运营商下发，地址随租约变化，以实际为准                                     |
 
 我会把“公开可核实的上游文档/源码”和“只在我这套环境成立的实测”分开标注。前者可以直接引用，后者请你自己 traceroute / 抓包验证后再照做。
 
@@ -40,11 +40,11 @@ modDatetime: 2026-12-13T03:00:00.000Z
 
 ## 一、先把 FCC、回看、网络准入分开
 
-| 层面 | 它解决什么 | 关键条件 | 常见误区 |
-| --- | --- | --- | --- |
-| 网络准入 | 让路由器拿到 IPTV 内网地址 | VLAN、DHCP Option 60、MAC 绑定 | 把它当成“机顶盒鉴权”，以为一定要抓 STB |
-| FCC | 换台时快速出画面 | FCC 服务器可达、IPTV 内网地址、正确路由/接口 | 以为 FCC 一定要机顶盒认证 |
-| 回看 | 播放过去的节目 | `catchup-source`、回看服务器、可能的账号/token | 以为 FCC 通了回看就一定通 |
+| 层面     | 它解决什么                 | 关键条件                                       | 常见误区                               |
+| -------- | -------------------------- | ---------------------------------------------- | -------------------------------------- |
+| 网络准入 | 让路由器拿到 IPTV 内网地址 | VLAN、DHCP Option 60、MAC 绑定                 | 把它当成“机顶盒鉴权”，以为一定要抓 STB |
+| FCC      | 换台时快速出画面           | FCC 服务器可达、IPTV 内网地址、正确路由/接口   | 以为 FCC 一定要机顶盒认证              |
+| 回看     | 播放过去的节目             | `catchup-source`、回看服务器、可能的账号/token | 以为 FCC 通了回看就一定通              |
 
 常见教程里会把回看/FCC 说成“需要机顶盒鉴权”。更准确的说法是：**网络准入可能需要模仿机顶盒的 DHCP 特征；FCC 协议本身不带机顶盒账号鉴权，但网络层仍可能要求 IPTV 地址或 MAC 绑定；回看则可能另外需要账号/token。** 这三件事要分开验证。
 
@@ -295,11 +295,11 @@ rtp2httpd 从 M3U 的第一行读 EPG 地址，两种写法都支持：
 
 我实际对比过几个源，结论如下：
 
-| 源 | 状态 | 结论 |
-| --- | --- | --- |
-| `e.erw.cc` | EPG 地址 `http://e.erw.cc/e.xml.gz` 返回 HTTP 567 | 已失效，对播放器来说等同于不可用 |
-| `kuke31/xmlgz` 的 `all.xml.gz` | 可用 | ERW 同源节目单的免费版；README 写明“七天回看（含当天），每天 00:30、10:05 各更新一次” |
-| `112114` | 部分网络可访问 | 在我这套天津移动路由上实测超时，所以本文不把它作为推荐源；你的网络能通可以自己试 |
+| 源                             | 状态                                              | 结论                                                                                  |
+| ------------------------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `e.erw.cc`                     | EPG 地址 `http://e.erw.cc/e.xml.gz` 返回 HTTP 567 | 已失效，对播放器来说等同于不可用                                                      |
+| `kuke31/xmlgz` 的 `all.xml.gz` | 可用                                              | ERW 同源节目单的免费版；README 写明“七天回看（含当天），每天 00:30、10:05 各更新一次” |
+| `112114`                       | 部分网络可访问                                    | 在我这套天津移动路由上实测超时，所以本文不把它作为推荐源；你的网络能通可以自己试      |
 
 kuke31 的 `all.xml.gz` 我实测：
 
@@ -369,26 +369,37 @@ mipha 没有公开的源码仓库或更新日程，维护是作者手动的（�
 ```js
 // 合并 mipha + chilinha：按组播地址去重，mipha 优先，chilinha 补缺。
 const MIPHA = "https://mipha.vercel.app/iptvlist/IPTV.m3u";
-const CHILINHA = "https://raw.githubusercontent.com/chilinha/tv/main/mobile.m3u";
+const CHILINHA =
+  "https://raw.githubusercontent.com/chilinha/tv/main/mobile.m3u";
 const EPG = "https://raw.githubusercontent.com/kuke31/xmlgz/main/all.xml.gz";
 const ROUTER = "http://192.168.123.1:4022"; // 换成你的路由器 LAN 地址和端口
 
 function parse(text) {
   const entries = [];
-  let header = "", pending = null;
+  let header = "",
+    pending = null;
   for (const line of text.split(/\r?\n/)) {
     const s = line.trim();
     if (!s) continue;
-    if (s.startsWith("#EXTM3U")) { header = s; continue; }
-    if (s.startsWith("#EXTINF")) { pending = s; continue; }
+    if (s.startsWith("#EXTM3U")) {
+      header = s;
+      continue;
+    }
+    if (s.startsWith("#EXTINF")) {
+      pending = s;
+      continue;
+    }
     if (s.startsWith("#")) continue;
-    if (pending !== null) { entries.push({ extinf: pending, url: s }); pending = null; }
+    if (pending !== null) {
+      entries.push({ extinf: pending, url: s });
+      pending = null;
+    }
   }
   return { header, entries };
 }
 
-const keyOf = (e) => e.url.split("?")[0];
-const nameOf = (e) => e.extinf.split(",").pop().trim();
+const keyOf = e => e.url.split("?")[0];
+const nameOf = e => e.extinf.split(",").pop().trim();
 
 async function fetchList(url) {
   const res = await fetch(url);
@@ -404,11 +415,15 @@ export default {
     const hit = await cache.match(cacheKey);
     if (hit) return hit;
 
-    const [mipha, chilinha] = await Promise.all([fetchList(MIPHA), fetchList(CHILINHA)]);
-    if (!mipha && !chilinha) return new Response("both upstreams failed", { status: 502 });
+    const [mipha, chilinha] = await Promise.all([
+      fetchList(MIPHA),
+      fetchList(CHILINHA),
+    ]);
+    if (!mipha && !chilinha)
+      return new Response("both upstreams failed", { status: 502 });
 
     // mipha 里只有 RTSP 地址的台（环球旅游、财富天下），直播地址换成 chilinha 的组播地址
-    const byName = new Map((chilinha?.entries ?? []).map((e) => [nameOf(e), e]));
+    const byName = new Map((chilinha?.entries ?? []).map(e => [nameOf(e), e]));
     const seen = new Map();
     for (const e of mipha?.entries ?? []) {
       if (e.url.startsWith("rtsp://")) {
@@ -419,16 +434,28 @@ export default {
     }
     let added = 0;
     for (const e of chilinha?.entries ?? []) {
-      if (!seen.has(keyOf(e))) { seen.set(keyOf(e), e); added++; }
+      if (!seen.has(keyOf(e))) {
+        seen.set(keyOf(e), e);
+        added++;
+      }
     }
 
     const header = mipha?.header ?? `#EXTM3U url-tvg="${EPG}"`;
-    const lines = [header, ...[...seen.values()].flatMap((e) => [e.extinf, e.url])];
+    const lines = [
+      header,
+      ...[...seen.values()].flatMap(e => [e.extinf, e.url]),
+    ];
     let body = lines.join("\n") + "\n";
     body = body.replace(/rtp:\/\/([\d.:]+)/g, `${ROUTER}/rtp/$1`);
-    body = body.replace(/catchup-source="rtsp:\/\/([^"]+)"/g, `catchup-source="${ROUTER}/rtsp/$1"`);
+    body = body.replace(
+      /catchup-source="rtsp:\/\/([^"]+)"/g,
+      `catchup-source="${ROUTER}/rtsp/$1"`
+    );
     body = body.replace(/^rtsp:\/\/(.+)$/gm, `${ROUTER}/rtsp/$1`);
-    body = body.replace(/url-tvg="http:\/\/e\.erw\.cc\/e\.xml\.gz"/, `url-tvg="${EPG}"`);
+    body = body.replace(
+      /url-tvg="http:\/\/e\.erw\.cc\/e\.xml\.gz"/,
+      `url-tvg="${EPG}"`
+    );
 
     const res = new Response(body, {
       headers: {
@@ -489,15 +516,15 @@ curl -s https://你的-worker域名/ | grep -m1 '^http://192.168.123.1:4022/rtp/
 
 ## 七、验证与排障速查
 
-| 要确认的事 | 命令 | 正常表现 |
-| --- | --- | --- |
-| 直播流真的有数据 | `curl -sS -o /dev/null -w 'size=%{size_download} speed=%{speed_download}\n' --max-time 12 'http://192.168.123.1:4022/rtp/225.2.1.111:5000'` | 12 秒约 13 MB；0 或几百字节说明没收到流 |
-| 组播组是否加入 | `ip maddr show dev eth1.30`（换成你自己的 IPTV 设备名） | 空闲时没有该组；播放时出现 |
-| rtp2httpd 日志 | `logread -f \| grep -i rtp2httpd` | 把日志级别调到 info（3）后，可见 `FCC: Unicast stream started successfully` 等 |
-| FCC 是否可达 | `traceroute -n -m 5 10.206.255.108` | 能到 FCC 服务器；`!A`/超时说明被光猫或上游拦截；能到但日志 `result=2` 是服务端拒绝，去掉 `?fcc=` |
-| IPTV 接口状态 | `ubus call network.interface.iptv status` | 有 IP、有网关；没有地址先查 VLAN/DHCP |
-| EPG 是否可用 | `curl -I 'http://e.erw.cc/e.xml.gz'`、`curl -I 'https://raw.githubusercontent.com/kuke31/xmlgz/main/all.xml.gz'` | 前者截至 2026-12 实测返回 567；后者应为 200 |
-| 播放列表是否正常 | `curl -s '你的-M3U-地址' \| head -3` | 第一行有 `url-tvg`，下面有可播放的 URL |
+| 要确认的事       | 命令                                                                                                                                        | 正常表现                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 直播流真的有数据 | `curl -sS -o /dev/null -w 'size=%{size_download} speed=%{speed_download}\n' --max-time 12 'http://192.168.123.1:4022/rtp/225.2.1.111:5000'` | 12 秒约 13 MB；0 或几百字节说明没收到流                                                          |
+| 组播组是否加入   | `ip maddr show dev eth1.30`（换成你自己的 IPTV 设备名）                                                                                     | 空闲时没有该组；播放时出现                                                                       |
+| rtp2httpd 日志   | `logread -f \| grep -i rtp2httpd`                                                                                                           | 把日志级别调到 info（3）后，可见 `FCC: Unicast stream started successfully` 等                   |
+| FCC 是否可达     | `traceroute -n -m 5 10.206.255.108`                                                                                                         | 能到 FCC 服务器；`!A`/超时说明被光猫或上游拦截；能到但日志 `result=2` 是服务端拒绝，去掉 `?fcc=` |
+| IPTV 接口状态    | `ubus call network.interface.iptv status`                                                                                                   | 有 IP、有网关；没有地址先查 VLAN/DHCP                                                            |
+| EPG 是否可用     | `curl -I 'http://e.erw.cc/e.xml.gz'`、`curl -I 'https://raw.githubusercontent.com/kuke31/xmlgz/main/all.xml.gz'`                            | 前者截至 2026-12 实测返回 567；后者应为 200                                                      |
+| 播放列表是否正常 | `curl -s '你的-M3U-地址' \| head -3`                                                                                                        | 第一行有 `url-tvg`，下面有可播放的 URL                                                           |
 
 **关于带宽的结论再强调一次：** 约 9.1 Mbps/台是我这套天津移动高清频道的实测；组播走 IPTV 专网，空闲零流量，不占 PPPoE 宽带。但 FCC/回看的单播会占 IPTV 专网带宽，接入线路总容量仍是共享的——不要把它说成“IPTV 绝对不影响宽带”。
 

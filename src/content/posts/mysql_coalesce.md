@@ -7,6 +7,7 @@ tags:
   - "MySQL"
 description: "介绍 COALESCE(value,...) Returns the first non- NULL value in the list, or NULL if there are no non- NULL values. 官方文档介绍的很清楚，该函数返回参数列表中第一个非NULL的值，如果没有非NULL的值则返回NU"
 ---
+
 <h4 id="介绍">介绍</h4><p><a href="https://dev.mysql.com/doc/refman/8.0/en/comparison-operators.html#function_coalesce"><code>COALESCE(value,...)</code></a>  </p><p>Returns the first non-<code>NULL</code> value in the list, or <code>NULL</code> if there are no non-<code>NULL</code> values.</p><p>官方文档介绍的很清楚，该函数返回参数列表中第一个非NULL的值，如果没有非NULL的值则返回NULL。</p>
 
 ```text
@@ -21,4 +22,3 @@ mysql> SELECT COALESCE(NULL,NULL,NULL);
 ```text
 ORDER BY COALESCE(update_time, create_time) DESC
 ```
-

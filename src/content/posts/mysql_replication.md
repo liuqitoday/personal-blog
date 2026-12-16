@@ -7,6 +7,7 @@ tags:
   - "MySQL"
 description: "介绍 Replication 可以使数据从一个MySQL数据库(master)复制到一个或多个MySQL数据库(slave)中，默认情况下该复制过程是异步的。我们可以通过配置来实现复制所有的 database 或者指定的 database 。 MySQL Replication 的优点如下： 横向扩展：可以将负载分布在"
 ---
+
 <h4 id="介绍">介绍</h4><p><em>Replication</em> 可以使数据从一个MySQL数据库(master)复制到一个或多个MySQL数据库(slave)中，默认情况下该复制过程是异步的。我们可以通过配置来实现复制所有的<em>database</em>或者指定的<em>database</em>。</p><p>MySQL Replication 的优点如下：</p><ul><li>横向扩展：可以将负载分布在多个slave上以提高性能。所有的写操作都必须在master上进行，但是读操作可以分布在一个或多个slave上。这样的模型可以提高写入性能，因为master专注于数据更新，同时多个slave可以显著的提高读取速度。</li><li>数据安全：定期备份是保护数据的重要手段之一，若在master上进行数据备份则需要使master处于readonly状态，这将影响写操作 。而salve可以暂停复制的过程，所以slave上进行数据备份而不会影响到master。</li><li>分析：数据是从master上实时写入的，数据分析可以在slave上进行而不影响master的性能。</li><li>远程数据分发：如果master的物理位置距离较远，我们可以在临近的地方创建slave，方便使用数据使用，而不需要总是访问远端的master。</li></ul><h4 id="原理">原理</h4><p>作为master 的MySQL实例将数据的变更操作作为”事件”记录到<code>binary log</code>中，slave 的MySQL实例被被指为读取master的<code>binary log</code>，slave将读取到的<code>binary log</code>写入自己的中继日志中，然后slave回把相关的事件进行执行。slave具体执行哪些事件由slave决定。</p><h4 id="配置">配置</h4><h5 id="创建用于复制的账号">创建用于复制的账号</h5><p>进入master的MySQL实例，执行以下操作：</p><p>执行以下命令创建账号，其中<code>172.20.254.176</code>为slave的MySQL的ip，<code>liuqitech@2020</code>为密码。</p>
 
 ```text
@@ -78,4 +79,3 @@ mysql> SHOW SLAVE STATUS \G
 Slave_IO_Running: Yes
 Slave_SQL_Running: Yes
 ```
-

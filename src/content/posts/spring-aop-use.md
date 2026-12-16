@@ -8,6 +8,7 @@ tags:
   - "Spring"
 description: "定义 Aspect 定义一个Aspect，只需要我们定义一个最普通的POJO，然后在类上加上 @Aspect 注解即可。 1 2 3 @Aspect public class MyAspect { } 声明 Pointcut Pointcut 的声明，依附在 @Aspect 所标注的Asepct定义类之内，通过使用 @"
 ---
+
 <h4 id="定义-Aspect">定义 Aspect</h4><p>定义一个Aspect，只需要我们定义一个最普通的POJO，然后在类上加上<code>@Aspect</code>注解即可。</p>
 
 ```java
@@ -94,7 +95,7 @@ public class AfterReturningExample {
   public void doAccessCheck(Object retVal) {
     // ...
   }
-  
+
 }
 ```
 

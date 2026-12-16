@@ -7,6 +7,7 @@ tags:
   - "网络"
 description: "环境说明 Nginx Master : 192.168.123.101 Nginx Backup : 192.168.123.102 VIP : 192.168.123.103 安装Keepalived 以上两台Nginx所在的机器分别安装Keepalived 1 sudo yum install keepalived"
 ---
+
 <h4 id="环境说明">环境说明</h4><p>Nginx Master : 192.168.123.101</p><p>Nginx Backup : 192.168.123.102</p><p>VIP : 192.168.123.103</p><h4 id="安装Keepalived">安装Keepalived</h4><p>以上两台Nginx所在的机器分别安装Keepalived</p>
 
 ```bash
@@ -119,19 +120,19 @@ chmod +x /usr/local/keepalived/sbin/check_nginx.sh
 ```
 
 ```text
-                                                                 
-                                      +----------+               
-                  +----------+        |  Tomcat  |               
-                  |  Nginx   |        +----------+               
-                  +----------+                                   
-+----------+                          +----------+               
-|  虚拟IP   |                          |  Tomcat  |               
-+----------+                          +----------+               
-                  +----------+                                   
-                  |  Nginx   |        +----------+               
-                  +----------+        |  Tomcat  |               
-                                      +----------+               
-                                                          
+
+                                      +----------+
+                  +----------+        |  Tomcat  |
+                  |  Nginx   |        +----------+
+                  +----------+
++----------+                          +----------+
+|  虚拟IP   |                          |  Tomcat  |
++----------+                          +----------+
+                  +----------+
+                  |  Nginx   |        +----------+
+                  +----------+        |  Tomcat  |
+                                      +----------+
+
 ```
 
 <h4 id="参考文档">参考文档</h4><p><a href="https://www.linuxprobe.com/keepalived-nginx.html">https://www.linuxprobe.com/keepalived-nginx.html</a></p><p><a href="https://www.centos.bz/2017/09/nginx-keepalived-%E9%AB%98%E5%8F%AF%E7%94%A8/">https://www.centos.bz/2017/09/nginx-keepalived-%E9%AB%98%E5%8F%AF%E7%94%A8/</a></p>
